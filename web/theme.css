@@ -1,0 +1,108 @@
+/* NEXORA design tokens. Every colour, shadow and gradient the interface uses is named here;
+   index.html refers to these names only. */
+:root{
+  color-scheme:light;
+
+  /* palette */
+  --nx-bg:#F8FAFF;
+  --nx-bg-soft:#EEF4FF;
+  --nx-blue-soft:#DDEBFF;
+  --nx-blue-ice:#D1E3FD;
+  --nx-white:#FFFFFF;
+
+  --nx-violet:#6230FD;
+  --nx-violet-soft:#7B4DFF;
+  --nx-indigo:#8A8BEB;
+  --nx-magenta:#C748F7;
+  --nx-pink:#E480A0;
+
+  --nx-text:#242656;
+  --nx-text-secondary:#4A5278;
+  --nx-text-muted:#7F87A8;      /* 3.4:1 on the background: large or decorative text only */
+  --nx-text-subtle:#A8AEC4;     /* decoration only */
+  --nx-dark:#1E2238;
+
+  --nx-border:#E3E8F4;
+
+  --nx-critical:#D92D20;
+  --nx-critical-bg:#FFF1F0;
+  --nx-warning:#F79009;
+  --nx-success:#12B76A;
+  --nx-info:#2E6FF2;
+  --nx-accessibility-yellow:#FFD509;
+
+  /* gradients */
+  --nx-gradient:linear-gradient(135deg,#6230FD 0%,#8A8BEB 32%,#C748F7 68%,#E480A0 100%);
+  --nx-gradient-voice:linear-gradient(135deg,#6230FD,#C748F7);
+  /* The main button. White on its middle is about 3:1, so every button that uses it sets large bold text. */
+  --nx-gradient-cta:linear-gradient(135deg,#6230FD 0%,#7B4DFF 30%,#8A8BEB 55%,#C748F7 80%,#E480A0 100%);
+  --nx-cta-border:#2D2C6E;
+  --nx-cta-shadow:inset 0 0 0 1px rgba(255,255,255,.65),0 12px 30px rgba(98,48,253,.20);
+  --nx-cta-ink-shadow:0 1px 2px rgba(36,38,86,.55);
+  /* the light behind the avatar: violet, magenta and pink fields over an icy disc */
+  --nx-bloom:radial-gradient(circle at 30% 34%,rgba(98,48,253,.15),transparent 52%),radial-gradient(circle at 72% 38%,rgba(199,72,247,.14),transparent 52%),radial-gradient(circle at 50% 80%,rgba(228,128,160,.10),transparent 52%),radial-gradient(circle,rgba(209,227,253,.55),transparent 68%);
+  --nx-shell:radial-gradient(circle at 50% 42%,rgba(255,255,255,1) 0%,rgba(221,235,255,.92) 44%,rgba(209,227,253,.66) 70%,rgba(199,72,247,.10) 100%);
+  --nx-orb:radial-gradient(circle at 42% 38%,#FFFFFF 0%,#D187F2 16%,#C748F7 37%,#6230FD 66%,#3F4E9A 100%);
+  --nx-page:radial-gradient(120% 60% at 50% 0%,#EEF4FF 0%,#F8FAFF 70%);
+
+  /* surfaces */
+  --nx-surface:#FFFFFF;
+  --nx-glass:rgba(255,255,255,.88);
+  --nx-glass-strong:rgba(255,255,255,.90);
+  --nx-glass-border:rgba(255,255,255,.72);
+  --nx-scrim:rgba(30,34,56,.55);
+  --nx-stage:#0B0D1A;           /* behind the camera picture */
+
+  /* shadows */
+  --nx-shadow:0 12px 40px rgba(74,68,160,.12);
+  --nx-shadow-lg:0 20px 60px rgba(65,57,150,.16);
+  --nx-shadow-dock:0 10px 30px rgba(65,57,150,.16);
+  --nx-glow:0 0 60px rgba(199,72,247,.26),0 0 100px rgba(98,48,253,.16);
+
+  /* roles: what components actually ask for, so high contrast can swap them in one place */
+  --nx-accent:var(--nx-violet);
+  --nx-on-accent:#FFFFFF;
+  --nx-focus:var(--nx-text);
+  --nx-ok:#067647;              /* success as text: 5.6:1 on the background */
+  --nx-alert-ink:#B42318;       /* critical as text on light: 6.5:1 */
+
+  /* the colours overlay.js draws on the camera picture, repeated in the legend */
+  --nx-mark-object:#8CC8FF;
+  --nx-mark-text:#FFD60A;
+  --nx-mark-hazard:#FF6258;
+  --nx-control-border:#7F87A8;  /* 3.4:1: the edge of a button or field */
+  --nx-orb-glow:0 0 2rem rgba(98,48,253,.35);
+
+  --nx-font:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --nx-radius:1.5rem;
+  --nx-radius-sm:1rem;
+}
+
+/* High contrast: the earlier black and yellow scheme, for users who need it.
+   Chosen in Settings, or by the system's "more contrast" preference. */
+#page[data-contrast="high"]{
+  color-scheme:dark;
+  --nx-bg:#080808; --nx-bg-soft:#141414; --nx-blue-soft:#141414; --nx-blue-ice:#333333;
+  --nx-text:#FFFFFF; --nx-text-secondary:#C8C8C8; --nx-text-muted:#C8C8C8; --nx-text-subtle:#C8C8C8;
+  --nx-border:#767676; --nx-surface:#141414; --nx-glass:#141414; --nx-glass-strong:#141414; --nx-glass-border:#767676;
+  --nx-accent:#FFD509; --nx-on-accent:#000000; --nx-focus:#FFFFFF; --nx-ok:#62E085; --nx-alert-ink:#FF6258;
+  --nx-gradient-cta:linear-gradient(#FFD509,#FFD509); --nx-gradient-voice:linear-gradient(#FFD509,#FFD509);
+  --nx-page:linear-gradient(#080808,#080808); --nx-critical-bg:#2A0B08;
+  --nx-shadow:none; --nx-shadow-lg:none; --nx-shadow-dock:none; --nx-glow:none;
+  --nx-control-border:#C8C8C8; --nx-orb-glow:none; --nx-scrim:rgba(0,0,0,.8);
+  --nx-cta-border:#FFD509; --nx-cta-shadow:none; --nx-cta-ink-shadow:none; --nx-bloom:none;
+}
+@media (prefers-contrast:more){
+  #page:not([data-contrast="soft"]){
+    color-scheme:dark;
+    --nx-bg:#080808; --nx-bg-soft:#141414; --nx-blue-soft:#141414; --nx-blue-ice:#333333;
+    --nx-text:#FFFFFF; --nx-text-secondary:#C8C8C8; --nx-text-muted:#C8C8C8; --nx-text-subtle:#C8C8C8;
+    --nx-border:#767676; --nx-surface:#141414; --nx-glass:#141414; --nx-glass-strong:#141414; --nx-glass-border:#767676;
+    --nx-accent:#FFD509; --nx-on-accent:#000000; --nx-focus:#FFFFFF; --nx-ok:#62E085; --nx-alert-ink:#FF6258;
+    --nx-gradient-cta:linear-gradient(#FFD509,#FFD509); --nx-gradient-voice:linear-gradient(#FFD509,#FFD509);
+    --nx-page:linear-gradient(#080808,#080808); --nx-critical-bg:#2A0B08;
+    --nx-shadow:none; --nx-shadow-lg:none; --nx-shadow-dock:none; --nx-glow:none;
+    --nx-control-border:#C8C8C8; --nx-orb-glow:none; --nx-scrim:rgba(0,0,0,.8);
+    --nx-cta-border:#FFD509; --nx-cta-shadow:none; --nx-cta-ink-shadow:none; --nx-bloom:none;
+  }
+}

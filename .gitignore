@@ -2,6 +2,8 @@ __pycache__/
 *.py[cod]
 .venv/
 *.pt
+# Exported graphs are regenerable from the registered weights; keep them off git.
+*.onnx
 !models/.gitkeep
 .DS_Store
 .pytest_cache/

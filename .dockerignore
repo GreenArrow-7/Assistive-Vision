@@ -11,3 +11,20 @@ runs/
 *.MP4
 *.pt
 cloudflared.exe
+# never in an image: private keys, local secrets, host tools, personal and generated material
+certs/
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+mkcert.exe
+data/
+docs/report/
+.claude/
+**/node_modules/
+**/__pycache__/

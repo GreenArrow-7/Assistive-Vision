@@ -2,7 +2,8 @@ import cv2
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from server import main, spatial, symbols, text_pipeline
+from urllib.error import URLError
+from server import main, navigation, spatial, symbols, text_pipeline
 from server.navigation import MapsHandoffProvider
 
 def test_no_floor_distance_for_text_or_stairs():
@@ -29,11 +30,17 @@ def test_rank_nearest_match():
     b={'label':'EXIT','steps':3,'conf':.9}
     assert symbols.match_keyword('exit',[a,b],[],[]) is b
 
-def test_navigation_fallback_and_validation():
+def test_navigation_fallback_and_validation(monkeypatch):
+    # Offline and deterministic: force the geocoder outage this fallback exists for.
+    # Without this the test called the real Nominatim and OSRM services.
+    def down(*a, **k): raise URLError('offline')
+    monkeypatch.setattr(navigation, '_get_json', down)
+    monkeypatch.setattr(navigation.time, 'sleep', lambda s: None)
     client=TestClient(main.app)
     r=client.post('/api/navigation',json={'destination':'Bangalore','latitude':12.2,'longitude':76.1})
     assert r.status_code == 200
     assert r.json()['distance_m'] is None and r.json()['resolved'] is False
+    assert r.json()['error'] == 'geocoder_unavailable'
     assert 'origin=' in r.json()['maps_url']
     assert 'origin=' not in MapsHandoffProvider().route('Bangalore')['maps_url']
     for body in ({'destination':' '},{'destination':'A','latitude':100,'longitude':0},{'destination':'A','latitude':1}):

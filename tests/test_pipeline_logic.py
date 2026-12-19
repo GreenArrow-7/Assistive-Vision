@@ -401,6 +401,53 @@ def test_retired_targets_are_still_declared_for_the_migration_path():
     assert set(retired.values()) <= set(cav.AV_RETIRED)
 
 
+# ---------- audit fixes: synonyms, symbol source item, possessives, portrait field of view ----------
+@pytest.mark.parametrize("kw,sign", [
+    ("toilet", "WASHROOM"), ("restroom", "WASHROOM"), ("bathroom", "TOILET"), ("washroom", "BATHROOM"),
+    ("lift", "ELEVATOR"), ("elevator", "LIFT"), ("staircase", "STAIRS"), ("canteen", "CAFETERIA"),
+    ("front desk", "RECEPTION"), ("chemist", "PHARMACY")])
+def test_synonyms_work_in_both_directions(kw, sign):
+    t = [_text_item(sign)]
+    assert symbols.match_keyword(kw, t, symbols.symbols_from_texts(t), []) is t[0]
+
+
+def test_specific_words_never_expand_to_their_group():
+    gents = [_text_item("GENTS")]
+    assert symbols.match_keyword("ladies", gents, symbols.symbols_from_texts(gents), []) is None
+    p2 = [_text_item("P2")]
+    assert symbols.match_keyword("p1", p2, symbols.symbols_from_texts(p2), []) is None
+    assert symbols.match_keyword("washroom", gents, symbols.symbols_from_texts(gents), []) is gents[0]
+
+
+def test_symbol_match_returns_the_item_clients_track():
+    """A symbol is a relabelled copy. Clients find the hit by box and label among
+    objects, hazards and texts, so the source item must be returned."""
+    toilet = {"label": "toilet", "raw": "toilet", "kind": "object", "box": box(100, 100), "steps": 3, "conf": 0.8}
+    assert symbols.match_keyword("washroom", [], symbols.symbols_from_objects([toilet]), [toilet]) is toilet
+    light = {"label": "traffic light", "raw": "traffic light", "kind": "object", "box": box(500, 100), "conf": 0.7}
+    assert symbols.match_keyword("traffic signal", [], symbols.symbols_from_objects([light]), [light]) is light
+    sign = {"label": "ACCESSIBLE", "raw": None, "kind": "text", "box": box(300, 100), "conf": 0.9}
+    assert symbols.match_keyword("wheelchair", [sign], symbols.symbols_from_texts([sign]), []) is sign
+
+
+def test_possessive_shop_signs_are_not_washrooms():
+    for label in ("MEN'S WEAR", "WOMEN’S FASHION"):
+        t = [{"label": label, "box": box(100, 100), "kind": "text"}]
+        assert symbols.symbols_from_texts(t) == [], label
+        assert symbols.match_keyword("washroom", t, [], []) is None, label
+    door = [{"label": "MEN'S ROOM", "box": box(100, 100), "kind": "text"}]
+    assert symbols.symbols_from_texts(door)[0]["label"] == "washroom"
+    assert symbols.match_keyword("washroom", door, symbols.symbols_from_texts(door), []) is door[0]
+    assert symbols.match_keyword(symbols.clean_query("find the men's room"), door, [], []) is door[0]
+
+
+def test_default_fov_applies_to_the_short_side_on_portrait_frames():
+    b = (300, 300, 420, 700)
+    default = spatial.estimate_steps("person", b, 720, 960)
+    assert default == spatial.estimate_steps("person", b, 720, 960, vfov=63.7)
+    assert default < spatial.estimate_steps("person", b, 720, 960, vfov=50)
+    assert spatial.estimate_steps("person", (300, 60, 640, 660), 1280, 720) == 2     # landscape is unchanged
+
 def test_keyword_matches_a_hazard_class_item():
     """A chair close enough to be a hazard is still the chair the user asked
     for. Searching only the object pool produced the self-contradicting

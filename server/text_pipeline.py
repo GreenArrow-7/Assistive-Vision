@@ -10,6 +10,8 @@ Output items: {label, box=(x1,y1,x2,y2), conf, angle, kind='text'}
 """
 import math
 import os
+import re
+import time
 
 import cv2
 import numpy as np
@@ -60,15 +62,60 @@ def _quad_angle(quad):
     return math.degrees(math.atan2(y2 - y1, x2 - x1))
 
 
+def _order_quad(quad):
+    """Return corners as top-left, top-right, bottom-right, bottom-left.
+
+    CRAFT hands back corners in reading order; YOLO-OBB's xyxyxyxy starts at an
+    arbitrary corner of the rotated rect, so without this the crop comes out
+    mirrored or upside down and OCR reads nothing.
+    """
+    p = np.asarray(quad, dtype=np.float32).reshape(4, 2)
+    c = p.mean(axis=0)
+    p = p[np.argsort(np.arctan2(p[:, 1] - c[1], p[:, 0] - c[0]))]
+    # Start at the corner whose outgoing edge is the longest one running
+    # left-to-right: for text that edge is the baseline, so the crop lands
+    # upright instead of flipped.
+    best, start = -1.0, 0
+    for i in range(4):
+        d = p[(i + 1) % 4] - p[i]
+        if d[0] <= 0:
+            continue
+        length = float(np.hypot(d[0], d[1]))
+        if length > best:
+            best, start = length, i
+    if best < 0:   # perfectly vertical text: no rightward edge exists
+        start = int(np.argmax([float(np.hypot(*(p[(i + 1) % 4] - p[i]))) for i in range(4)]))
+    return np.roll(p, -start, axis=0)
+
+
 def _deskew(frame, quad):
     """Rotate an oriented quad region to horizontal for cleaner OCR."""
-    quad = np.array(quad, dtype=np.float32)
+    quad = _order_quad(quad)
     w = int(max(np.linalg.norm(quad[0] - quad[1]), np.linalg.norm(quad[2] - quad[3])))
     h = int(max(np.linalg.norm(quad[1] - quad[2]), np.linalg.norm(quad[3] - quad[0])))
     w, h = max(w, 8), max(h, 8)
     dst = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float32)
     M = cv2.getPerspectiveTransform(quad, dst)
     return cv2.warpPerspective(frame, M, (w, h))
+
+
+def useful_text(text):
+    """Conservative garbage filter; digits/room numbers and short signs survive."""
+    text = ' '.join(text.split())
+    chars = [c for c in text if not c.isspace()]
+    return (2 <= len(chars) <= 180 and
+            sum(c.isalnum() for c in chars) / len(chars) >= .6 and
+            not re.search(r'(.)\1{4,}', text))
+
+
+def prepare_text_frame(frame):
+    # Improve low contrast locally without changing coordinates or inventing detail.
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    if gray.mean() < 65 or gray.std() < 25:
+        lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
+        lab[:, :, 0] = cv2.createCLAHE(clipLimit=2, tileGridSize=(8, 8)).apply(lab[:, :, 0])
+        return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    return frame
 
 
 def merge_text_lines(items):
@@ -123,8 +170,14 @@ def merge_text_lines(items):
     return merged
 
 
-def detect_text(frame_bgr):
-    """Return list of recognized text items with oriented-box metadata."""
+def detect_text(frame_bgr, trace=None):
+    """Return list of recognized text items with oriented-box metadata.
+
+    trace: an optional dict that receives what ran and how long it took, including
+    regions that were detected but not read. It never changes the result.
+    """
+    trace = {} if trace is None else trace
+    frame_bgr = prepare_text_frame(frame_bgr)
     try:
         obb = _get_obb()
     except Exception:
@@ -135,15 +188,27 @@ def detect_text(frame_bgr):
 
     if obb is not None:
         # --- Path A: fine-tuned YOLO-OBB proposals -> deskew -> OCR ---
+        started = time.perf_counter()
         res = obb.predict(frame_bgr, conf=config.TEXT_CONF, imgsz=config.IMAGE_SIZE, device=config.DEVICE, verbose=False)[0]
+        trace.update(engine="yolov8n-obb", detect_ms=(time.perf_counter() - started) * 1000,
+                     straighten_ms=0.0, ocr_ms=0.0, regions=[])
         if res.obb is not None:
             for poly, conf in zip(res.obb.xyxyxyxy.cpu().numpy(),
                                   res.obb.conf.cpu().numpy()):
-                quad = poly.reshape(4, 2).tolist()
+                # Order once here: the reported angle and the crop must agree.
+                quad = _order_quad(poly).tolist()
+                started = time.perf_counter()
                 roi = _deskew(frame_bgr, quad)
-                out = reader.readtext(roi, detail=1, paragraph=False)
+                straightened = time.perf_counter()
+                # Region is already detected and rectified; do not run CRAFT again.
+                out = reader.recognize(roi, detail=1, paragraph=False)
+                trace["straighten_ms"] += (straightened - started) * 1000
+                trace["ocr_ms"] += (time.perf_counter() - straightened) * 1000
                 text = " ".join(t for _, t, c in out if c >= config.TEXT_CONF).strip()
-                if len(text) > 1:
+                useful = useful_text(text)
+                trace["regions"].append({"quad": [[float(x), float(y)] for x, y in quad],
+                                         "detector_conf": float(conf), "read": useful})
+                if useful:
                     items.append({
                         "label": text,
                         "box": _quad_to_aabb(quad),
@@ -156,10 +221,20 @@ def detect_text(frame_bgr):
         return merge_text_lines(items)
 
     # --- Path B: EasyOCR end-to-end (CRAFT detector handles rotation) ---
+    trace.update(engine="craft")        # detector and recogniser run as one call: no separate timings
     results = reader.readtext(frame_bgr, detail=1, paragraph=False)
-    for quad, text, conf in results:
+    retries = 0
+    for quad, text, conf in results[:64]:
         text = text.strip()
-        if conf >= config.TEXT_CONF and len(text) > 1:
+        # Bounded orientation retry only for uncertain regions; no second detector.
+        if .15 <= conf < config.TEXT_CONF and retries < 2:
+            retries += 1
+            out = reader.recognize(_deskew(frame_bgr, quad), detail=1,
+                                   paragraph=False, rotation_info=[90, 180, 270])
+            if out:
+                _, candidate, score = max(out, key=lambda x: x[2])
+                if score > conf: text, conf = candidate.strip(), score
+        if conf >= config.TEXT_CONF and useful_text(text):
             items.append({
                 "label": text,
                 "box": _quad_to_aabb(quad),

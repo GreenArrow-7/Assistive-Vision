@@ -27,5 +27,8 @@ RUN python scripts/download_models.py
 
 # HF Spaces expects 7860; override with -e PORT for other hosts
 ENV PORT=7860
+# Hugging Face's proxy reaches the container from 10.0.0.0/8. Change this for another proxy:
+# only these peers are believed about the caller's address.
+ENV TRUSTED_PROXIES=127.0.0.0/8,::1/128,10.0.0.0/8
 EXPOSE 7860
 CMD ["sh", "-c", "uvicorn server.main:app --host 0.0.0.0 --port ${PORT}"]

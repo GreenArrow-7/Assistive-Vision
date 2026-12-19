@@ -9,5 +9,9 @@ opencv-python-headless==5.0.0.93
 numpy==2.4.4
 ultralytics==8.4.95         # YOLOv8 (objects/obstacles) + OBB support
 easyocr==1.7.2              # text detection (CRAFT) + recognition
+torch==2.13.0               # imported directly in server/main.py; the version Dockerfile and CI install as CPU wheels
+torchvision==0.28.0
 
 pillow==12.2.0              # bounded image header inspection
+onnxruntime==1.31.1         # runs the sentence-embedding model behind meaning-based search (server/semantics.py)
+tokenizers==0.23.3          # its tokenizer; without both, search still works by name and spelling
