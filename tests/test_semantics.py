@@ -135,8 +135,13 @@ def test_synonym_finds_the_sign_or_object_as_an_exact_match():
 
 
 def test_a_kind_of_the_thing_is_exact_but_named_for_what_it_is():
-    # A bus IS a vehicle, a bench IS seating: exact, and the announcement can still say which.
+    # A bus IS a vehicle: exact, and the announcement can still say which.
     assert search("vehicle", objects=[obj("bus")]) == ("bus", "exact", "bus")
+
+
+@needs_model
+def test_a_phrase_for_a_kind_of_the_thing_is_exact_too():
+    # A bench IS seating, but "somewhere to sit" is not in the lexicon: only the embedding model connects them.
     assert search("somewhere to sit", objects=[obj("bench")]) == ("bench", "exact", "bench")
 
 
