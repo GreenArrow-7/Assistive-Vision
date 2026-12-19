@@ -955,3 +955,29 @@ test('the voice list arriving late is picked up, because browsers fill it after 
   f.end();f.tick(650);f.run("say('And now.')");
   assert.match(f.spoken.at(-1).voice.name,/Zira/);
 });
+test('the voice list is never an empty box: other languages are offered, then a plain message',()=>{
+  const f=fixture(),select=f.nodes.get('voiceSelect');const added=[];
+  f.context.document.createElement=()=>{const el={};added.push(el);return el;};
+  select.replaceChildren=(...els)=>{select.optionsSeen=els;};
+  // a device whose only voices are another language still gets a usable list
+  f.context.speechSynthesis.getVoices=()=>[{name:'Google Deutsch',lang:'de-DE'}];
+  f.run('fillVoices()');
+  assert.equal(select.optionsSeen.length,2);                       // Automatic + the German voice
+  assert.equal(select.optionsSeen.at(-1).textContent,'Google Deutsch — de-DE');
+  // a device with nothing at all says so instead of showing a blank control
+  f.context.speechSynthesis.getVoices=()=>[];
+  f.run('fillVoices()');
+  assert.equal(select.optionsSeen.length,1);
+  assert.equal(select.optionsSeen[0].textContent,'No voices available on this device');
+});
+test('a list opened before the browser filled it refreshes itself',()=>{
+  const f=fixture(),select=f.nodes.get('voiceSelect');
+  select.replaceChildren=(...els)=>{select.optionsSeen=els;};
+  f.context.speechSynthesis.getVoices=()=>[];                      // not ready when Settings opens
+  f.nodes.get('settingsBtn').onclick();
+  assert.equal(select.optionsSeen.length,1);
+  f.context.speechSynthesis.getVoices=()=>[{name:'Microsoft Zira - English (United States)',lang:'en-US'}];
+  f.tick(700);                                                     // the retries run
+  assert.equal(select.optionsSeen.length,2);
+  assert.match(select.optionsSeen.at(-1).textContent,/Zira/);
+});

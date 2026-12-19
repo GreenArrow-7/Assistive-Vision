@@ -189,6 +189,7 @@
       this._stopRecognition();this._state();
       if(this.recState==='stopped'||this.recState==='faulted'||!this.rec)this._begin(item);
     }
+    allVoices(){return this.synthesis?.getVoices?.()||[];}
     voices(){
       const base=String(this.language||'en').split('-')[0].toLowerCase();
       return (this.synthesis?.getVoices?.()||[]).filter(v=>String(v.lang||'').toLowerCase().startsWith(base));

@@ -747,7 +747,7 @@ function syncSettings(){
   $('rateValue').textContent='Speech speed: '+Math.round((speech.rate||1)*100)+' percent';
 }
 function openSettings(spoken){
-  const dialog=$('settings');syncSettings();fillVoices();
+  const dialog=$('settings');syncSettings();fillVoices();refreshVoicesWhileOpen();
   if(dialog.showModal){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');
   if(spoken)say(`Settings. Vibration is ${haptics.enabled?'on':'off'}. Sound is ${state.muted?'off':'on'}. Say vibration on or off, speak faster, speak slower, hazards only, or mute.`);
 }
@@ -849,16 +849,26 @@ $('settingsBtn').onclick=()=>openSettings(false);$('settingsClose').onclick=clos
 // list unnamed generic voices, so the automatic rule cannot always find a female one.
 // This is the part that always can: the user hears the choices and picks.
 function fillVoices(){
-  const select=$('voiceSelect');if(!select?.replaceChildren)return;
-  const voices=speech.voices(),chosen=prefs.voicePick||'';
+  const select=$('voiceSelect');if(!select)return;
+  // Voices of the app's language first; if the device has none in that language,
+  // offer everything it does have rather than an empty box.
+  const voices=speech.voices().length?speech.voices():speech.allVoices();
+  const chosen=prefs.voicePick||'';
   const option=(value,text,selected)=>{
     const el=document.createElement('option');el.value=value;el.textContent=text;
     if(selected)el.selected=true;return el;
   };
-  select.replaceChildren(
-    option('','Automatic'+(speech.voiceName?' ('+speech.voiceName+')':''),!chosen),
-    ...voices.map(v=>option(v.name,v.name+(v.lang?' — '+v.lang:''),v.name===chosen)));
-  if(!voices.length)select.replaceChildren(option('','No voices reported by this browser',true));
+  const options=voices.length
+    ? [option('','Automatic'+(speech.voiceName?' ('+speech.voiceName+')':''),!chosen),
+       ...voices.map(v=>option(v.name,v.name+(v.lang?' — '+v.lang:''),v.name===chosen))]
+    : [option('','No voices available on this device',true)];
+  if(select.replaceChildren)select.replaceChildren(...options);
+  else {select.innerHTML='';for(const el of options)select.appendChild(el);}
+}
+// Browsers populate the voice list lazily and do not all fire voiceschanged, so
+// a list opened a moment too early would otherwise stay empty until reopened.
+function refreshVoicesWhileOpen(){
+  for(const delay of [150,600,1500,3000])setTimeout(()=>{if($('settings').open!==false)fillVoices();},delay);
 }
 function setVoice(name){
   if(name)prefs.voicePick=name;else delete prefs.voicePick;
