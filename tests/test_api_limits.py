@@ -108,7 +108,9 @@ def test_rate_limit_keys_on_the_forwarded_client_not_the_proxy():
     """Behind HF Spaces / cloudflared every request shares the proxy's socket
     address, so keying on it would let one abuser lock out every other user."""
     main._rate.clear()
-    hit = lambda ip: client.post(  # noqa: E731
+    # The forwarded address counts because this peer is the local proxy (cloudflared connects from loopback).
+    proxy = TestClient(main.app, client=("127.0.0.1", 50000), raise_server_exceptions=False)
+    hit = lambda ip: proxy.post(  # noqa: E731
         "/analyze", files=FRAME, headers={"x-forwarded-for": ip}).status_code
     for _ in range(main.RATE_LIMIT):
         hit("1.1.1.1")

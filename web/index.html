@@ -3,274 +3,540 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b0508">
-<title>Assistive Vision — AI Navigation Assistant</title>
-
+<meta name="theme-color" content="#F8FAFF">
+<title>Nexora — Assistive Vision</title>
+<link rel="stylesheet" href="/theme.css">
 
 <style>
-  :root{
-    --bg:#0b0508; --panel:rgba(32,18,24,.82); --stroke:rgba(255,255,255,.09);
-    --ink:#f6f1ee; --dim:#a89096;
-    --go:#e8c37e; --go2:#caa054; --go-ink:#1c1206;
-    --brg:#8e2544; --brg2:#55132a; --brg-ink:#f8ecdf;
-    --hazard:#ff453a; --textc:#ffd60a; --obj:#0a84ff; --sym:#30d158;
-    --r-lg:26px; --r-md:18px; --r-sm:13px;
-    --shadow:0 18px 50px rgba(0,0,0,.55);
-  }
+  /* Colours, gradients and shadows are named in theme.css; nothing here spells one out.
+     Sizes are in rem so text scaling reaches everything. */
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
-    font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif}
-  h1,h2,.title,button.big span{font-family:'Sora','Inter',sans-serif}
-  #app{height:100dvh;display:flex;flex-direction:column}
+  html{scroll-padding-top:1rem;scroll-padding-bottom:8rem;background:var(--nx-bg)}
+  body{min-height:100dvh;background:var(--nx-bg) var(--nx-page) no-repeat;color:var(--nx-text);font:1rem/1.45 var(--nx-font)}
+  [hidden]{display:none!important}
+  button,input{font:inherit}
+  button{cursor:pointer;touch-action:manipulation}
+  /* A thick ring with a gap: focus never depends on colour alone. */
+  button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:4px solid var(--nx-focus);outline-offset:3px}
+  #modeStatus:focus,#techTitle:focus{outline:none}
+  #modeStatus:focus-visible,#techTitle:focus-visible{outline:2px solid var(--nx-focus);outline-offset:4px}
+  .vh,#srLive{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  ul,ol{list-style:none}
+  .ic{flex:none;width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-  /* ---------- header HUD ---------- */
-  header{position:relative;z-index:6;padding:calc(8px + env(safe-area-inset-top)) 16px 10px;
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    background:linear-gradient(180deg,rgba(5,6,10,.95),rgba(5,6,10,.65) 70%,transparent)}
-  .title{font-size:15px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
-  .title b{background:linear-gradient(90deg,var(--go),var(--go2));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  #status{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--dim);
-    padding:7px 13px;border:1px solid var(--stroke);border-radius:99px;
-    background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    max-width:58%;overflow:hidden}
-  #status i{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--dim)}
-  #status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #status.busy{color:var(--go)} #status.busy i{background:var(--go);animation:blink 1s infinite}
-  #status.ok{color:var(--sym)} #status.ok i{background:var(--sym)}
-  #status.err{color:var(--hazard)} #status.err i{background:var(--hazard);animation:blink .6s infinite}
-  @keyframes blink{50%{opacity:.25}}
+  #app{max-width:76rem;margin:auto;min-height:100dvh;display:grid;align-content:start;gap:.75rem;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"head" "stage" "say" "actions" "info" "tech" "dock";
+    padding:calc(.75rem + env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left))}
 
-  /* ---------- stage ---------- */
-  #stage{position:relative;flex:1;background:#070305;overflow:hidden}
-  #video,#overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  /* object-fit on <canvas> keeps overlay mapping identical to the video crop */
-  .zones{position:absolute;inset:0;display:flex;pointer-events:none;opacity:.22}
-  .zones div{flex:1;border-right:1px dashed #6b5360}
-  .zones div:last-child{border:none}
+  /* ---------- identity and status ---------- */
+  header{grid-area:head;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem}
+  .title{display:flex;align-items:center;gap:.5rem;font-size:1.0625rem;font-weight:700;letter-spacing:.3em;color:var(--nx-text)}
+  .title::before{content:"";width:.7rem;height:.7rem;border-radius:50%;background:var(--nx-gradient)}
+  #status{display:flex;align-items:center;gap:.45rem;min-width:0;padding:.3rem .75rem;border-radius:2rem;background:var(--nx-surface);
+    border:1px solid var(--nx-border);font-size:.8125rem;font-weight:600;color:var(--nx-text-secondary)}
+  #status i{flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--nx-text-muted)}
+  #status.busy i{background:var(--nx-warning)} #status.ok i{background:var(--nx-success)}
+  #status.err{color:var(--nx-alert-ink);border-color:var(--nx-critical)} #status.err i{background:var(--nx-critical)}
 
-  #hazardFlash{position:absolute;inset:0;display:none;pointer-events:none;z-index:4;
-    box-shadow:inset 0 0 0 8px var(--hazard), inset 0 0 90px rgba(255,69,58,.55);
-    animation:hz .5s 3}
-  @keyframes hz{50%{opacity:.1}}
+  /* ---------- the assistant: an orb that shows what Nexora is doing ---------- */
+  .avatar{--size:min(68vw,36dvh,19.5rem);position:relative;flex:none;width:var(--size);height:var(--size);display:grid;place-items:center;isolation:isolate}
+  .avatar>*{grid-area:1/1}
+  /* Light behind her: soft colour fields, larger than the portrait, that drift a little. */
+  .avatar .bloom{width:142%;height:142%;border-radius:50%;background:var(--nx-bloom);filter:blur(1.25rem);z-index:-2;pointer-events:none}
+  .avatar .aura{width:100%;height:100%;border-radius:50%;background:var(--nx-gradient-voice);filter:blur(1rem);opacity:0;z-index:-1}
+  .avatar .shell{width:100%;height:100%;border-radius:50%;background:var(--nx-shell);border:1px solid var(--nx-glass-border);box-shadow:var(--nx-glow),var(--nx-shadow-lg)}
+  /* The orb is what shows when the portrait cannot load: it sits behind the picture, so no script decides. */
+  .avatar .core{width:58%;height:58%;border-radius:50%;background:var(--nx-orb);box-shadow:var(--nx-orb-glow);filter:blur(.03rem)}
+  /* Explicit layers: the orb's blur filter would otherwise lift it above the picture whenever the picture is not animating. */
+  .avatar .art{position:relative;z-index:1;width:94%;height:94%;border-radius:50%;object-fit:cover}
+  .avatar .halo,.avatar .orbit,.avatar .ring,.avatar .wave{z-index:2}
+  /* A thin gradient edge, cut out of a filled disc with a mask. */
+  .avatar .halo{position:relative;width:100%;height:100%;border-radius:50%;padding:.16rem;background:var(--nx-gradient);opacity:.6;
+    -webkit-mask:linear-gradient(var(--nx-dark) 0 0) content-box,linear-gradient(var(--nx-dark) 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(var(--nx-dark) 0 0) content-box exclude,linear-gradient(var(--nx-dark) 0 0)}
+  .avatar .ring{position:relative;width:104%;height:104%;border-radius:50%;border:.15rem solid var(--nx-magenta);opacity:0}
+  .avatar .orbit{position:relative;width:88%;height:88%;border-radius:50%;opacity:0}
+  .avatar .orbit::before,.avatar .orbit::after{content:"";position:absolute;width:9%;height:9%;border-radius:50%;filter:blur(.05rem)}
+  .avatar .orbit::before{top:0;left:46%;background:var(--nx-magenta)}
+  .avatar .orbit::after{bottom:9%;left:8%;background:var(--nx-indigo)}
+  .avatar .wave{position:relative;align-self:end;display:flex;align-items:center;gap:.22rem;height:1.9rem;margin-bottom:-.5rem;padding:.4rem .8rem;border-radius:1.25rem;opacity:0;
+    background:var(--nx-glass-strong);border:1px solid var(--nx-border);box-shadow:var(--nx-shadow-dock)}
+  .avatar .wave i{width:.26rem;height:100%;border-radius:.2rem;background:var(--nx-accent);transform:scaleY(.4)}
+  .avatar .wave i:nth-child(2),.avatar .wave i:nth-child(4){transform:scaleY(.75)}
+  .avatar .wave i:nth-child(3){transform:scaleY(1)}
+  .avatar.mini{--size:3.5rem}
+  .avatar.mini .wave,.avatar.mini .bloom{display:none}
+  .avatar.mini .shell{box-shadow:var(--nx-shadow-dock)}
+  .avatar.mini .aura{filter:blur(.35rem)}
 
-  #legend{position:absolute;top:10px;left:12px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;
-    font-size:9.5px;font-weight:800;letter-spacing:.06em}
-  #legend span{padding:4px 9px;border-radius:99px;background:var(--panel);
-    border:1px solid var(--stroke);backdrop-filter:blur(10px)}
-  .lg-h{color:var(--hazard)} .lg-t{color:var(--textc)} .lg-o{color:var(--obj)} .lg-s{color:var(--sym)}
+  /* Each state is visible without motion; the animations further down only add to it. */
+  #page[data-avatar="listening"] .avatar .aura{opacity:.42}
+  #page[data-avatar="thinking"] .avatar .orbit{opacity:1}
+  #page[data-avatar="observing"] .avatar .ring{opacity:.5}
+  #page[data-avatar="speaking"] .avatar .wave{opacity:1}
+  #page[data-avatar="speaking"] .avatar .aura{opacity:.2}
+  #page[data-avatar="error"] .avatar .core,#page[data-avatar="error"] .avatar .art{filter:grayscale(.8)}
+  /* A warning drops the decoration: plain colour, no glow. */
+  #page[data-avatar="high"] .avatar .shell,#page[data-avatar="critical"] .avatar .shell{box-shadow:none;border:.2rem solid var(--nx-warning)}
+  #page[data-avatar="critical"] .avatar .shell{border-color:var(--nx-critical)}
+  #page[data-avatar="high"] .avatar .core{background:var(--nx-warning);box-shadow:none}
+  #page[data-avatar="critical"] .avatar .core{background:var(--nx-critical);box-shadow:none}
+  #page[data-avatar="high"] .avatar .halo,#page[data-avatar="critical"] .avatar .halo,
+  #page[data-avatar="high"] .avatar .bloom,#page[data-avatar="critical"] .avatar .bloom{display:none}
+  #page[data-avatar="high"] .avatar,#page[data-avatar="critical"] .avatar,#page[data-avatar="error"] .avatar{animation:none!important}
 
-  #warmup{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;gap:14px;
-    align-items:center;justify-content:center;background:rgba(2,3,7,.78);backdrop-filter:blur(6px);text-align:center;padding:30px}
-  #warmup.show{display:flex}
-  .ring{width:58px;height:58px;border-radius:50%;border:4px solid rgba(232,195,126,.18);
-    border-top-color:var(--go);animation:spin 1s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  #warmup p{color:var(--dim);font-size:13.5px;line-height:1.5;max-width:300px}
-  #warmup b{color:var(--ink)}
+  /* The same state in words, for people who see the screen. Decorative: the real status is #modeStatus and #transcript. */
+  .avatar-say{min-height:1.45em;font-size:.875rem;font-weight:600;letter-spacing:.02em;color:var(--nx-text-secondary)}
+  .avatar-say::after{content:"Ready when you are."}
+  #sayPanel .avatar-say::after{content:"Ready."}
+  #page[data-avatar="listening"] .avatar-say::after{content:"Listening..."}
+  #page[data-avatar="thinking"] .avatar-say::after{content:"Thinking..."}
+  #page[data-avatar="observing"] .avatar-say::after{content:"Looking around..."}
+  #page[data-avatar="speaking"] .avatar-say::after{content:"Speaking..."}
+  #page[data-avatar="error"] .avatar-say::after{content:"Not working. Retrying."}
+  #page[data-avatar="high"] .avatar-say::after,#page[data-avatar="critical"] .avatar-say::after{content:"Warning"}
 
-  /* results ticker */
-  #results{position:absolute;left:0;right:0;bottom:0;z-index:3;max-height:34%;overflow-y:auto;
-    padding:34px 12px 10px;display:flex;flex-direction:column;gap:7px;
-    background:linear-gradient(transparent,rgba(2,3,7,.92) 38%)}
-  .hit{background:var(--panel);border:1px solid var(--stroke);border-left:5px solid var(--obj);
-    border-radius:var(--r-sm);padding:9px 13px;display:flex;justify-content:space-between;
-    align-items:center;gap:10px;backdrop-filter:blur(12px);animation:rise .28s ease both}
-  @keyframes rise{from{transform:translateY(8px);opacity:0}}
-  .hit.hazard{border-left-color:var(--hazard);background:rgba(48,10,8,.85)}
-  .hit.text{border-left-color:var(--textc)}
-  .hit.symbol{border-left-color:var(--sym)}
-  .hit.match{border-left-color:var(--go);background:rgba(58,20,34,.9);
-    box-shadow:0 0 0 1px rgba(232,195,126,.35)}
-  .hit .t{font-size:16.5px;font-weight:800;word-break:break-word}
-  .hit .d{font-size:10.5px;font-weight:800;letter-spacing:.07em;color:var(--go);
-    white-space:nowrap;text-align:right;line-height:1.35}
+  /* ---------- camera ---------- */
+  #view{grid-area:stage;min-width:0}
+  #stage{position:relative;height:44dvh;min-height:12rem;overflow:hidden;background:var(--nx-stage);border-radius:var(--nx-radius);box-shadow:var(--nx-shadow)}
+  /* contain, not cover: every detection, including one at the edge, stays visible and in place. */
+  #video,#overlay,#demoImage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  #idle{height:min(20dvh,10rem);min-height:6rem;display:grid;place-content:center;gap:.25rem;text-align:center;padding:1rem;
+    border:1px dashed var(--nx-control-border);border-radius:var(--nx-radius);background:var(--nx-bg-soft);color:var(--nx-text-secondary)}
+  #idle b{color:var(--nx-text);font-size:1.125rem}
+  #stage:not([hidden])+#idle{position:relative;display:none}
+  #demoBanner{position:absolute;inset:0 0 auto;z-index:5;padding:.4rem .9rem;background:var(--nx-accessibility-yellow);color:var(--nx-dark);font-size:.875rem;font-weight:700}
+  #hazardFlash{position:absolute;inset:0;display:none;pointer-events:none;z-index:4;box-shadow:inset 0 0 0 .5rem var(--nx-critical)}
+  /* A hazard overrides the calm theme: solid colour, strong contrast, nothing moving behind it. */
+  #alertBanner{position:absolute;inset:0 0 auto;z-index:6;padding:.7rem 1rem;background:var(--nx-critical);color:var(--nx-white);
+    font-size:1.1875rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  #alertBanner::before{content:"⚠ "}
+  #alertBanner[data-level="high"]{background:var(--nx-warning);color:var(--nx-dark)}
+  #demoBanner:not([hidden])~#alertBanner{top:2.1rem}
+  #legend{display:flex;flex-wrap:wrap;gap:.2rem .75rem;width:fit-content;margin-top:.4rem;padding:.3rem .8rem;border-radius:1rem;
+    background:var(--nx-stage);font-size:.75rem;color:var(--nx-white)}
+  #legend i{display:inline-block;width:1rem;height:.65rem;margin-right:.3rem;vertical-align:middle;border:2px solid var(--nx-mark-object)}
+  #legend .t{border-color:var(--nx-mark-text);transform:skewX(-18deg)} #legend .h{border:3px double var(--nx-mark-hazard)}
+  #legend .m{border-color:var(--nx-white);box-shadow:0 0 0 2px var(--nx-mark-text)} #legend .c{border:2px dashed var(--nx-text-subtle)}
+  #stage[hidden]~#legend{display:none}
 
-  /* ---------- controls ---------- */
-  #controls{position:relative;z-index:6;background:linear-gradient(180deg,transparent,rgba(5,6,10,.9) 18%);
-    padding:14px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-  #chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-  #chips::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;padding:12px 17px;border-radius:99px;border:1px solid var(--stroke);
-    background:var(--panel);backdrop-filter:blur(12px);color:var(--ink);font-size:14px;font-weight:700;
-    transition:transform .08s}
-  .chip:active{transform:scale(.94);border-color:var(--go);color:var(--go)}
+  /* ---------- what Nexora is saying: the assistant card ---------- */
+  #sayPanel{grid-area:say;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.1rem .85rem;min-width:0;padding:.85rem 1rem;
+    background:var(--nx-glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--nx-glass-border);
+    border-radius:var(--nx-radius);box-shadow:var(--nx-shadow)}
+  #sayPanel .avatar{grid-row:1/span 3;align-self:start}
+  #sayPanel>:not(.avatar){grid-column:2}
+  #sayPanel .avatar-say{font-size:.8125rem}
+  #modeStatus{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--nx-accent)}
+  /* Three lines in view; the rest of a long answer scrolls, so nothing is cut from the record. */
+  #transcript{font-size:1.0625rem;font-weight:600;line-height:1.35;color:var(--nx-text);overflow-wrap:anywhere;max-height:4.4rem;overflow:auto}
+  #page[data-avatar="critical"] #sayPanel{background:var(--nx-critical-bg);border-color:var(--nx-critical)}
+  #page[data-avatar="critical"] #modeStatus{color:var(--nx-alert-ink)}
 
-  #row{display:flex;gap:10px}
-  button.big{position:relative;border:none;border-radius:var(--r-lg);font-weight:800;cursor:pointer;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    min-height:84px;font-size:16.5px;letter-spacing:.01em;transition:transform .08s;box-shadow:var(--shadow)}
-  button.big:active{transform:scale(.97)}
-  button.big small{font-size:10px;font-weight:700;opacity:.72;letter-spacing:.1em;text-transform:uppercase;
-    font-family:'Inter'}
-  #liveBtn{flex:2;background:linear-gradient(135deg,var(--brg),var(--brg2));color:var(--brg-ink)}
-  #liveBtn.on{background:linear-gradient(135deg,#ff5b4d,#c62b1f);color:#fff}
-  #liveBtn.on::after{content:"";position:absolute;inset:-5px;border-radius:31px;
-    border:2px solid rgba(255,91,77,.6);animation:ripple 1.4s infinite}
-  @keyframes ripple{to{inset:-13px;opacity:0}}
-  #voiceBtn{flex:1;background:var(--panel);color:var(--ink);border:1px solid var(--stroke);
-    backdrop-filter:blur(12px)}
-  #voiceBtn.listening{background:var(--hazard);border-color:var(--hazard);animation:pulse 1s infinite}
-  @keyframes pulse{50%{filter:brightness(1.4)}}
+  /* ---------- actions ---------- */
+  #mainGrid{grid-area:actions;display:grid;gap:.6rem;min-width:0}
+  .primary,.secondary{display:grid;gap:.6rem}
+  .primary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .secondary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .btn{min-height:3rem;min-width:0;padding:.55rem .75rem;border:1px solid var(--nx-control-border);border-radius:var(--nx-radius-sm);background:var(--nx-surface);
+    color:var(--nx-text);font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+  .btn:active{transform:scale(.98)}
+  .btn.main{min-height:3.5rem;border:1.5px solid var(--nx-cta-border);background:var(--nx-gradient-cta);color:var(--nx-on-accent);font-size:1.1875rem;font-weight:700;
+    box-shadow:var(--nx-cta-shadow);text-shadow:var(--nx-cta-ink-shadow)}
+  .primary .btn.main{display:flex;align-items:center;gap:.6rem;min-height:4rem;padding:.6rem .85rem;text-align:left;border:1px solid var(--nx-control-border);
+    background:var(--nx-surface);color:var(--nx-text);font-size:1.0625rem;box-shadow:none;text-shadow:none}
+  .primary .btn.main .ic{color:var(--nx-accent)}
+  .btn[aria-pressed="true"]{border-color:var(--nx-accent);color:var(--nx-accent);box-shadow:inset 0 0 0 1px var(--nx-accent)}
+  #liveBtn{border-color:var(--nx-accent);color:var(--nx-accent);font-weight:700}
+  #liveBtn.on{background:var(--nx-accent);color:var(--nx-on-accent)}
 
-  #row2{display:flex;gap:8px}
-  #row2 button{flex:1;min-height:50px;font-size:13px;background:var(--panel);
-    border:1px solid var(--stroke);color:var(--ink);border-radius:var(--r-md);font-weight:700;
-    backdrop-filter:blur(12px)}
-  #row2 button:active{border-color:var(--go);color:var(--go)}
-  #row2 button.tog{color:var(--go);border-color:rgba(232,195,126,.5)}
+  /* ---------- panels ---------- */
+  #info{grid-area:info;display:grid;align-content:start;gap:.75rem;min-width:0}
+  .panel{padding:1rem;background:var(--nx-surface);border:1px solid var(--nx-border);border-radius:var(--nx-radius);box-shadow:var(--nx-shadow);display:grid;gap:.6rem;min-width:0}
+  .panel.active{border-color:var(--nx-indigo)}
+  .panel h2{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--nx-text-secondary)}
+  .big{font-size:1.5rem;font-weight:700;color:var(--nx-text);overflow-wrap:anywhere}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.5rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem}
+  .chips .btn{flex:1 1 5rem;font-size:.9rem;border-radius:2rem}
+  #queryLabel{font-size:1.125rem;font-weight:700}
+  #queryInput{width:100%;min-height:3.25rem;font-size:1.25rem;padding:.6rem .8rem;background:var(--nx-surface);color:var(--nx-text);
+    border:2px solid var(--nx-accent);border-radius:var(--nx-radius-sm)}
+  .hit,#readLines li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.1rem .6rem;
+    padding:.35rem .6rem;border-left:.25rem solid var(--nx-info)}
+  .hit.hazard{border-left:.4rem double var(--nx-critical)} .hit.text,#readLines li{border-left-color:var(--nx-indigo)}
+  .hit.target{border:2px solid var(--nx-accent);border-left-width:.5rem;border-radius:.5rem}
+  .hit.candidate{border-left-style:dashed}
+  .hit.empty{border:0;padding:0;color:var(--nx-text-secondary)}
+  .hit .t,#readLines .t{font-weight:700;overflow-wrap:anywhere}
+  .hit .d,#readLines .d{font-size:.875rem;color:var(--nx-text-secondary)}
+  #readLines .t{font-size:1.375rem}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.5rem}
+  .facts dt{font-size:.8rem;color:var(--nx-text-secondary)} .facts dd{font-weight:700;overflow-wrap:anywhere}
+  #mapLink{display:flex;align-items:center;justify-content:center;min-height:3rem;padding:.5rem;border:1px solid var(--nx-accent);
+    border-radius:var(--nx-radius-sm);color:var(--nx-accent);font-weight:700;text-align:center}
+  .note,#componentStatus,summary{font-size:.875rem;color:var(--nx-text-secondary)}
+  summary{min-height:3rem;padding-top:.8rem;cursor:pointer}
 
-  /* ---------- gate ---------- */
-  #gate{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:22px;padding:30px;text-align:center;overflow:hidden;
-    background:radial-gradient(1000px 600px at 50% -10%,#2c1020 0%,var(--bg) 55%)}
-  #gate::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;
-    background:radial-gradient(circle,rgba(232,195,126,.12),transparent 65%);
-    top:-220px;filter:blur(10px);animation:float 7s ease-in-out infinite alternate}
-  @keyframes float{to{transform:translateY(46px)}}
-  .eye{position:relative;width:92px;height:92px;border-radius:50%;
-    background:linear-gradient(135deg,var(--brg),var(--brg2));display:flex;align-items:center;
-    justify-content:center;font-size:44px;box-shadow:0 14px 44px rgba(142,37,68,.45)}
-  .eye::after{content:"";position:absolute;inset:-9px;border-radius:50%;
-    border:2px solid rgba(232,195,126,.4);animation:ripple 2.1s infinite}
-  #gate h1{font-size:27px;font-weight:800;line-height:1.22;letter-spacing:.02em}
-  #gate h1 b{background:linear-gradient(90deg,var(--go),var(--go2));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  #gate p{color:var(--dim);font-size:14.5px;line-height:1.6;max-width:350px}
-  .feat{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:380px}
-  .feat span{font-size:11px;font-weight:700;color:var(--dim);border:1px solid var(--stroke);
-    padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.03)}
-  #startBtn{position:relative;background:linear-gradient(135deg,var(--brg),var(--brg2));color:var(--brg-ink);
-    border:none;border-radius:28px;padding:24px 46px;font-size:21px;font-weight:800;
-    width:min(90%,360px);min-height:94px;font-family:'Sora';box-shadow:0 16px 46px rgba(142,37,68,.4)}
-  #startBtn:active{transform:scale(.97)}
-  .foot{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));font-size:10px;
-    color:#7d626c;letter-spacing:.06em;text-align:center;padding:0 20px;line-height:1.6}
+  /* ---------- voice: a floating control, always within thumb reach ---------- */
+  #dock{grid-area:dock;position:sticky;bottom:calc(.5rem + env(safe-area-inset-bottom));z-index:20;justify-self:center;align-self:end;
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.25rem;width:min(100%,24rem);margin:.25rem 0 .5rem;padding:.35rem .75rem;
+    background:var(--nx-glass-strong);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--nx-border);
+    border-radius:2.5rem;box-shadow:var(--nx-shadow-dock)}
+  .dock-btn{display:grid;justify-items:center;align-content:center;gap:.15rem;min-width:3.5rem;min-height:3.5rem;padding:.3rem .5rem;border:0;border-radius:1.25rem;
+    background:none;color:var(--nx-text-secondary);font-size:.75rem;font-weight:600;line-height:1.15}
+  .dock-btn:active{transform:scale(.97)}
+  .mic{color:var(--nx-text)}
+  .mic .disc{position:relative;display:grid;place-items:center;width:4rem;height:4rem;border-radius:50%;background:var(--nx-surface);color:var(--nx-accent);
+    border:2px solid var(--nx-accent)}
+  .mic .disc .ic{width:1.75rem;height:1.75rem}
+  .mic[aria-pressed="true"] .disc{border-color:transparent;background:var(--nx-gradient-voice);color:var(--nx-on-accent);box-shadow:var(--nx-shadow-dock)}
+  .mic[aria-pressed="true"] .slash{display:none}
+  #voiceBtn.listening .disc::after{content:"";position:absolute;inset:-.45rem;border-radius:50%;border:2px solid var(--nx-magenta);opacity:.42}
+  /* Where the dock would cover what is focused (short screens, zoom, large text), it stops floating. */
+  @media(max-height:31rem){#dock{position:static}}
 
-  /* ---------- nav sheet ---------- */
-  #navSheet{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
-    z-index:60;display:none;align-items:flex-end;justify-content:center}
-  #navSheet.open{display:flex}
-  #navCard{background:#180e13;border:1px solid var(--stroke);width:100%;max-width:520px;
-    border-radius:26px 26px 0 0;padding:22px 18px calc(26px + env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;gap:13px;animation:rise .25s ease}
-  #navCard h2{font-size:19px;font-weight:800}
-  #navCard p{color:var(--dim);font-size:13px;line-height:1.5}
-  #navCard input{background:#0e0709;border:1px solid var(--stroke);border-radius:var(--r-md);
-    color:#fff;font-size:17px;padding:16px 15px;width:100%;font-family:'Inter'}
-  #navCard input:focus{outline:none;border-color:var(--go)}
-  #navCard .go{background:linear-gradient(135deg,var(--sym),#1fa244);color:#031007;border:none;
-    border-radius:var(--r-md);min-height:60px;font-size:16.5px;font-weight:800;font-family:'Sora'}
-  #navCard .cls{background:none;border:none;color:var(--dim);font-size:14px;font-weight:700;padding:9px}
+  /* ---------- technical view ---------- */
+  #technical{grid-area:tech;display:grid;align-content:start;gap:.75rem;min-width:0}
+  .tech-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+  .tech-head h2{font-size:1.25rem;color:var(--nx-text)}
+  #techFlow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem}
+  #techFlow li{position:relative;display:grid;align-content:center;text-align:center;padding:.4rem .2rem;border:2px dashed var(--nx-control-border);border-radius:.75rem;
+    background:var(--nx-surface);font-size:.85rem}
+  #techFlow li+li::before{content:"→";position:absolute;right:100%;top:50%;width:1rem;transform:translateY(-50%);color:var(--nx-text-secondary)}
+  #techFlow small{color:var(--nx-text-secondary)}
+  #techFlow b,#techFlow small{overflow-wrap:anywhere}
+  #techFlow .state-completed{border-style:solid;border-color:var(--nx-success)}
+  #techFlow .state-running,#techFlow .state-suppressed{border-style:solid;border-color:var(--nx-accent)}
+  #techFlow .state-failed,#techFlow .state-failed-in-part{border:3px double var(--nx-critical)}
+  #techStages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.5rem}
+  .stage-card{padding:.7rem;background:var(--nx-surface);border:1px solid var(--nx-border);border-radius:var(--nx-radius-sm);min-width:0}
+  .stage-card.state-completed{border-color:var(--nx-success)}
+  .stage-card.state-failed,.stage-card.state-failed-in-part{border:3px double var(--nx-critical)}
+  .stage-card h3{display:flex;justify-content:space-between;gap:.5rem;font-size:.95rem;color:var(--nx-accent)}
+  .stage-card h3 small{color:var(--nx-text);text-align:right}
+  .stage-card dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:.15rem .5rem;margin-top:.4rem;font-size:.8125rem}
+  .stage-card dt{color:var(--nx-text-secondary);overflow-wrap:anywhere} .stage-card dd{overflow-wrap:anywhere}
+  #techCrops{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-height:1.5rem}
+  #techCrops canvas{max-width:100%;max-height:4.5rem;border:1px solid var(--nx-accent)}
+  #techEvents{font-size:.8125rem;color:var(--nx-text-secondary);display:grid;gap:.2rem}
 
-:root{--dim:#d2bdc3} html,body{overflow:auto;font-family:system-ui,sans-serif}
-#app{min-height:100dvh;height:auto} #stage{min-height:32dvh;flex:none}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid #e8c37e;outline-offset:3px}
-#row2{flex-wrap:wrap} #row2 button{min-width:85px;min-height:52px}
-#gate{overflow:auto;justify-content:flex-start;padding-top:8vh}
-#modePanel{padding:16px;display:grid;gap:12px} #modeChoices,#queryForm{display:grid;gap:12px}
-#modePanel button{min-height:60px;font-size:18px;font-weight:700;border:2px solid #e8c37e;border-radius:12px;background:#201218;color:#f6f1ee;padding:12px}
-#queryInput{font:inherit;font-size:20px;padding:14px;background:#fff;color:#111;border-radius:8px}
-#modePanel #stopAll{border-color:#ff453a} #transcript,#componentStatus{font-size:16px;line-height:1.5}
-#mapLink{color:#e8c37e;font-size:20px;padding:16px} [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  /* ---------- welcome ---------- */
+  #gate{position:fixed;inset:0;z-index:50;overflow:hidden auto;display:flex;background:var(--nx-bg) var(--nx-page) no-repeat;
+    padding:calc(1.25rem + env(safe-area-inset-top)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom))}
+  .gate-in{margin:auto;width:min(100%,26rem);min-height:100%;display:grid;align-content:space-between;justify-items:center;gap:1.1rem;text-align:center}
+  .gate-top,.gate-mid,.gate-bottom{display:grid;justify-items:center;gap:.6rem;width:100%}
+  #gate h1{font-size:1.125rem;font-weight:700;letter-spacing:.34em;margin-right:-.34em;color:var(--nx-text)}
+  .tagline{font-size:.9375rem;color:var(--nx-text-secondary)}
+  .hello{margin-top:.5rem;font-size:2rem;font-weight:700;line-height:1.15;letter-spacing:-.01em;color:var(--nx-text)}
+  .sub{font-size:1.125rem;font-weight:600;letter-spacing:.12em;color:var(--nx-text-secondary)}
+  #introText{width:100%;padding:.9rem 1rem;text-align:left;font-size:1rem;color:var(--nx-text);background:var(--nx-glass);
+    border:1px solid var(--nx-border);border-radius:var(--nx-radius-sm)}
+  #startBtn{width:100%;min-height:4rem;font-size:1.3125rem;letter-spacing:.01em;border-radius:2.25rem}
+  #skipIntro{min-height:3rem;padding:.5rem 1rem;border:0;background:none;color:var(--nx-accent);font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+  .features{font-size:.8125rem;letter-spacing:.04em;color:var(--nx-text-secondary)}
+  /* A degraded microphone or speaker shows as one small chip. The full message is #gateHint, which screen
+     readers announce and which is not drawn: it must never be the centre of the screen. */
+  #gateHint{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #gateChip{display:flex;align-items:center;gap:.4rem;padding:.3rem .75rem;font-size:.8125rem;font-weight:600;color:var(--nx-text-secondary);
+    background:var(--nx-glass);border:1px solid var(--nx-border);border-radius:2rem}
+  #gateChip::before{content:"";flex:none;width:.5rem;height:.5rem;border-radius:50%;background:var(--nx-warning)}
+  #gate details{width:100%;text-align:left}
+  #gate .perms{display:grid;gap:.35rem;padding:.25rem 0 .5rem;font-size:.9375rem;color:var(--nx-text-secondary)}
+  #gate .perms b{color:var(--nx-text)}
+
+  /* ---------- settings ---------- */
+  #settings{margin:auto;width:min(94vw,29rem);max-height:92dvh;overflow:auto;padding:1.25rem;background:var(--nx-bg);color:var(--nx-text);
+    border:1px solid var(--nx-border);border-radius:var(--nx-radius);box-shadow:var(--nx-shadow-lg)}
+  #settings::backdrop{background:var(--nx-scrim)}
+  #settings h2{font-size:1.5rem;font-weight:700;color:var(--nx-text);margin-bottom:.75rem}
+  #settings .list{display:grid;gap:.5rem}
+  #settings .btn{min-height:3.5rem}
+  #rateValue{font-weight:700}
+  #settings #stopAll{border-color:var(--nx-critical);color:var(--nx-alert-ink)}
+
+  @media(max-width:36rem){
+    #techFlow{grid-template-columns:minmax(0,1fr);gap:1.1rem}
+    #techFlow li{display:flex;justify-content:space-between;padding:.3rem .6rem}
+    #techFlow li+li::before{content:"↓";right:auto;left:50%;top:auto;bottom:100%;width:auto;transform:none}
+  }
+  @media(max-width:20rem){.primary,.secondary{grid-template-columns:minmax(0,1fr)} #dock{position:static}}
+  @media(min-width:56rem),(orientation:landscape) and (min-width:38rem){
+    #app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto;
+      grid-template-areas:"head head" "stage say" "stage actions" "stage info" "stage info" "dock dock"}
+    #view{align-self:start;position:sticky;top:.75rem}
+    #stage{height:min(62dvh,36rem)}
+    #idle{height:min(62dvh,36rem)}
+    #app.technical{grid-template-areas:"head head" "stage tech" "say tech" "actions tech" "info tech" "dock dock"}
+    #app.technical #view{position:static}
+    #app.technical #stage,#app.technical #idle{height:min(42dvh,24rem)}
+  }
+  /* The examiner's view never shows a destination, and the assistive panels step aside. */
+  #app.technical #navPanel,#app.technical #sayPanel,#app.technical #detected,#app.technical .secondary{display:none!important}
+
+  /* ---------- motion: small, slow, and only where it says something ---------- */
+  @media(prefers-reduced-motion:no-preference){
+    .btn,.dock-btn{transition:transform .15s ease,background-color .15s ease,border-color .15s ease}
+    .panel,#sayPanel,.avatar .aura,.avatar .ring,.avatar .orbit,.avatar .wave{transition:opacity .28s ease,border-color .28s ease,background-color .28s ease}
+    #hazardFlash{animation:hz .6s 2}
+    .gate-mid>*{animation:nx-rise .3s ease both}
+    .gate-mid>:nth-child(2){animation-delay:.12s} .gate-mid>:nth-child(3){animation-delay:.24s} .gate-mid>:nth-child(4){animation-delay:.36s}
+    #page[data-avatar="idle"] .avatar .core,#page[data-avatar="idle"] .avatar .art{animation:nx-breathe 4s ease-in-out infinite}
+    .avatar:not(.mini){animation:nx-float 7s ease-in-out infinite alternate}
+    .avatar .bloom{animation:nx-drift 16s ease-in-out infinite alternate}
+    #page[data-avatar="thinking"] .avatar .bloom{animation-duration:6s}
+    #page[data-avatar="listening"] .avatar .aura{animation:nx-listen 1.5s ease-in-out infinite}
+    #page[data-avatar="thinking"] .avatar .orbit{animation:nx-orbit 2.8s linear infinite}
+    #page[data-avatar="observing"] .avatar .ring{animation:nx-look 2.4s ease-in-out infinite}
+    #page[data-avatar="speaking"] .avatar .wave i{animation:nx-wave .9s ease-in-out infinite}
+    #page[data-avatar="speaking"] .avatar .wave i:nth-child(2){animation-delay:.12s}
+    #page[data-avatar="speaking"] .avatar .wave i:nth-child(3){animation-delay:.24s}
+    #page[data-avatar="speaking"] .avatar .wave i:nth-child(4){animation-delay:.36s}
+    #page[data-avatar="speaking"] .avatar .wave i:nth-child(5){animation-delay:.48s}
+    #voiceBtn.listening .disc::after{animation:nx-listen 1.5s ease-in-out infinite}
+  }
+  @keyframes hz{50%{opacity:.35}}
+  /* Position only: if a browser never runs it, the text is still there. */
+  @keyframes nx-rise{from{transform:translateY(.6rem)}}
+  @keyframes nx-breathe{50%{transform:scale(1.015)}}
+  @keyframes nx-float{to{transform:translateY(-.35rem)}}
+  @keyframes nx-drift{from{transform:translate(-2%,1.5%) scale(1)}to{transform:translate(2%,-1.5%) scale(1.05)}}
+  @keyframes nx-listen{0%,100%{transform:scale(1);opacity:.42}50%{transform:scale(1.1);opacity:.16}}
+  @keyframes nx-orbit{to{transform:rotate(360deg)}}
+  @keyframes nx-look{0%,100%{transform:scale(.94);opacity:.5}50%{transform:scale(1.06);opacity:.15}}
+  @keyframes nx-wave{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.btn:active,.dock-btn:active{transform:none}}
+  @media(forced-colors:active){.btn,.panel,#sayPanel,#dock,.mic .disc{border:2px solid ButtonText}.avatar{display:none}}
 </style>
 </head>
-<body>
+<body id="page" data-avatar="idle">
 
-<div id="gate" role="dialog" aria-modal="true" aria-label="Start Assistive Vision" style="cursor:pointer">
-  <div class="eye">👁</div>
-  <h1>ASSISTIVE <b>VISION</b></h1>
-  <p>Point your phone at the world. It reads signboards, spots obstacles, recognizes symbols, and speaks — hazards always first.</p>
-  <div class="feat">
-    <span>Oriented text · OCR</span><span>Objects & obstacles</span>
-    <span>Symbols</span><span>Voice commands</span><span>GPS navigation</span>
+<!-- Browsers will not speak or open the microphone before a touch, so the first screen is one large button. -->
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" aria-describedby="gateHint">
+  <div class="gate-in">
+    <div class="gate-top">
+      <h1 id="gateTitle">NEXORA</h1>
+      <p class="tagline">Your visual AI assistant</p>
+    </div>
+    <div class="gate-mid">
+      <!-- Decoration only: what it shows is also in the text below it, so screen readers skip it. -->
+      <div class="avatar" aria-hidden="true">
+        <span class="bloom"></span><span class="aura"></span><span class="shell"></span><span class="core"></span>
+        <img class="art" src="/nexora-avatar.webp?v=1" alt="" width="640" height="640" decoding="async" fetchpriority="high">
+        <span class="halo"></span><span class="orbit"></span><span class="ring"></span>
+        <span class="wave"><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+      <p class="hello">Hi, I’m Nexora.</p>
+      <p class="sub">See. Read. Guide.</p>
+      <p class="avatar-say" aria-hidden="true"></p>
+      <p id="introText" hidden></p>
+    </div>
+    <div class="gate-bottom">
+      <button id="startBtn" class="btn main" autofocus>Start Nexora</button>
+      <button id="skipIntro">Start without intro</button>
+      <p class="features">Camera • Text • Objects • Guidance</p>
+      <p id="gateChip" aria-hidden="true" hidden></p>
+      <p id="gateHint" role="status">Press Start Nexora to turn on voice and scanning. After that, say Help at any time.</p>
+      <details>
+        <summary>Privacy and safety</summary>
+        <ul class="perms" aria-label="Permissions Nexora asks for">
+          <li><b>Camera:</b> frames are sent to the Nexora server for detection and are not kept.</li>
+          <li><b>Microphone:</b> for voice commands. Your browser's speech service may process the audio.</li>
+          <li><b>Location:</b> only when you ask for directions. It goes to the map services.</li>
+          <li><b>Safety:</b> Nexora can miss hazards. Keep using your cane or guide dog.</li>
+        </ul>
+      </details>
+    </div>
   </div>
-  <button id="startBtn">▶ Start scanning</button>
-  <p id="gateHint" style="font-size:13px;color:var(--dim)">Press <b style="color:var(--ink)">START</b> to activate voice commands and scanning.</p>
-  <p style="font-size:12px;color:var(--dim)">After start, everything is voice-controlled — say <b style="color:var(--ink)">Help</b> anytime.</p>
-  <div class="foot">YOLO + EasyOCR pipeline · Priority voice guidance<br>Dept. of CSE, ATMECE Mysuru · 2025–26</div>
 </div>
 
-<div id="app" style="visibility:hidden">
+<main id="app" style="visibility:hidden">
   <header>
-    <div class="title">ASSISTIVE <b>VISION</b></div>
-    <div id="status"><i></i><span>Connecting…</span></div>
+    <h1 class="title">NEXORA</h1>
+    <p id="status"><i aria-hidden="true"></i><span>Connecting…</span></p>
   </header>
 
-  <section id="modePanel" aria-label="Assistance controls">
-    <h2 id="modeStatus">Choose assistance</h2>
-    <div id="modeChoices">
-      <button data-mode="ENVIRONMENT">1. Scan environment</button>
-      <button data-mode="SEARCH">2. Keyword Search</button>
-      <button data-mode="NAVIGATION">3. Navigation</button>
+  <div id="view">
+    <div id="stage" role="img" aria-label="Live camera view. Detections are listed as text under In view." hidden>
+      <video id="video" autoplay playsinline muted aria-hidden="true"></video>
+      <img id="demoImage" alt="" hidden>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div id="demoBanner" hidden></div>
+      <div id="hazardFlash" aria-hidden="true"></div>
+      <!-- The warning in large print. It is spoken and written to the transcript already, so it is hidden from screen readers. -->
+      <div id="alertBanner" aria-hidden="true" hidden></div>
     </div>
-    <form id="queryForm" hidden><label id="queryLabel" for="queryInput">What would you like me to find?</label>
-      <input id="queryInput" maxlength="200" autocomplete="off"><button type="submit">Continue</button>
-    </form>
-    <p id="componentStatus">Camera: off. Microphone: off. Detection: idle. OCR: idle.</p>
-    <p id="transcript" role="status" aria-live="polite"></p>
-    <a id="mapLink" hidden target="_blank" rel="noopener noreferrer">Open Google Maps directions</a>
-    <button id="enableVoice">Enable voice commands</button><button id="repeatBtn">Repeat last instruction</button><button id="menuBtn">Back to main menu</button><button id="stopAll">Stop camera and microphone</button>
-    <p>Visual assistance can miss hazards. Continue using your mobility aid.</p>
-  </section>
-  <div id="stage" role="region" aria-label="Live camera view">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
-    <div class="zones" aria-hidden="true"><div></div><div></div><div></div></div>
-    <div id="hazardFlash" aria-hidden="true"></div>
+    <div id="idle"><b>Camera is off</b><span>Start scanning, or choose an action.</span></div>
     <div id="legend" aria-hidden="true">
-      <span class="lg-h">● HAZARD</span><span class="lg-t">● TEXT</span>
-      <span class="lg-o">● OBJECT</span><span class="lg-s">● SYMBOL</span>
+      <span><i></i>Object</span><span><i class="h"></i>! Hazard</span><span><i class="t"></i>Text</span>
+      <span><i class="m"></i>Target</span><span><i class="c"></i>Checking</span>
     </div>
-    <div id="warmup"><div class="ring"></div>
-      <p><b>Loading AI models on the server…</b><br><span id="warmupMsg">First start downloads YOLO + OCR models (one time). This can take a few minutes.</span></p>
-    </div>
-    <div id="results" aria-live="polite"></div>
+    <div id="controls"></div>
   </div>
 
-  <div id="controls">
-    <div id="chips">
-      <button class="chip" data-k="exit">🚪 Exit</button>
-      <button class="chip" data-k="washroom">🚻 Washroom</button>
-      <button class="chip" data-k="elevator">🛗 Lift</button>
-      <button class="chip" data-k="reception">💁 Reception</button>
-      <button class="chip" data-k="pharmacy">💊 Pharmacy</button>
-      <button class="chip" data-k="cafeteria">🍴 Cafeteria</button>
-      <button class="chip" data-k="parking">🅿️ Parking</button>
-      <button class="chip" data-k="stairs">🪜 Stairs</button>
-      <button class="chip" id="calibChip">📐 Calibrate</button>
+  <section id="sayPanel" aria-labelledby="modeStatus">
+    <div class="avatar mini" aria-hidden="true">
+      <span class="aura"></span><span class="shell"></span><span class="core"></span>
+      <img class="art" src="/nexora-avatar.webp?v=1" alt="" width="640" height="640" decoding="async">
+      <span class="halo"></span><span class="orbit"></span><span class="ring"></span>
     </div>
-    <div id="row">
-      <button class="big" id="liveBtn"><span>👁 START LIVE ASSIST</span><small>continuous scanning</small></button>
-      <button class="big" id="voiceBtn"><span>🎤 COMMANDS</span><small>hands-free control</small></button>
-    </div>
-    <div id="row2">
-      <button id="scanOnce">📷 Scan once</button>
+    <h2 id="modeStatus" tabindex="-1">Ready</h2>
+    <!-- The last thing Nexora said, kept as text so it can be re-read and shown in Braille. -->
+    <p id="transcript">Ready. Say start scanning, find something, navigate, or help.</p>
+    <p class="avatar-say" aria-hidden="true"></p>
+    <!-- The one live region: filled only when Nexora is not speaking the message itself, so nothing is announced twice. -->
+    <p id="srLive" role="status" aria-live="polite"></p>
+  </section>
 
-      <button id="hazOnly">⚠ Hazards only</button>
-      <button id="navBtn">🗺 Navigate</button>
-      <button id="muteBtn" aria-label="Mute voice output" aria-pressed="false">🔊</button>
-      <button id="closeBtn" style="color:var(--hazard);border-color:rgba(255,69,58,.5)">⏻ Close</button>
+  <nav id="mainGrid" aria-label="Main controls">
+    <div class="primary">
+      <button id="scanOnce" class="btn main"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Describe Scene</button>
+      <button id="findBtn" class="btn main"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Find Object</button>
+      <button id="readBtn" class="btn main"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg>Read Text</button>
+      <button id="navBtn" class="btn main"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 7 18-7-4-7 4 7-18Z"/></svg>Navigate</button>
     </div>
+    <div class="secondary">
+      <button id="liveBtn" class="btn"><span>Start scanning</span></button>
+      <button id="helpBtn" class="btn">Help</button>
+      <button id="settingsBtn" class="btn" aria-haspopup="dialog">Settings</button>
+    </div>
+  </nav>
+
+  <div id="info">
+    <form id="queryForm" class="panel active" hidden>
+      <label id="queryLabel" for="queryInput">What would you like me to find?</label>
+      <input id="queryInput" maxlength="200" autocomplete="off" enterkeyhint="go">
+      <button type="submit" class="btn main">Continue</button>
+    </form>
+
+    <section id="findPanel" class="panel active" aria-labelledby="findTitle" hidden>
+      <h2 id="findTitle">Find mode</h2>
+      <p id="findTarget" class="big"></p>
+      <p id="findState"></p>
+      <p id="findNote" class="note" hidden></p>
+      <div class="chips" role="group" aria-label="Common targets">
+        <button class="btn chip" data-k="chair">Chair</button>
+        <button class="btn chip" data-k="door">Door</button>
+        <button class="btn chip" data-k="exit">Exit</button>
+        <button class="btn chip" data-k="washroom">Washroom</button>
+        <button class="btn chip" data-k="dustbin">Dustbin</button>
+      </div>
+      <div class="row">
+        <button id="findChange" class="btn">Change target</button>
+        <button id="findStop" class="btn">Stop finding</button>
+      </div>
+      <p class="note">Finding shows where something is in the picture. It is not a safe path to it.</p>
+    </section>
+
+    <section id="readPanel" class="panel active" aria-labelledby="readTitle" hidden>
+      <h2 id="readTitle">Read text</h2>
+      <p id="readState"></p>
+      <ul id="readLines" aria-label="Recognized text"></ul>
+      <div class="row">
+        <button id="readAgain" class="btn">Scan again</button>
+        <button id="readRepeat" class="btn">Repeat last reading</button>
+        <button id="readStop" class="btn">Stop reading</button>
+      </div>
+    </section>
+
+    <section id="navPanel" class="panel active" aria-labelledby="navTitle" hidden>
+      <h2 id="navTitle">Navigation</h2>
+      <p id="navName" class="big"></p>
+      <p id="navState"></p>
+      <dl class="facts">
+        <div><dt>Distance</dt><dd id="navDistance"></dd></div>
+        <div><dt>Estimated time</dt><dd id="navTime"></dd></div>
+        <div><dt>Next instruction</dt><dd id="navNext"></dd></div>
+        <div><dt>Remaining, approximate</dt><dd id="navLeft"></dd></div>
+      </dl>
+      <div class="row">
+        <button id="guideBtn" class="btn main" hidden>Start guidance</button>
+        <button id="guideRepeat" class="btn" hidden>Repeat instruction</button>
+        <button id="guideStop" class="btn" hidden>Stop guidance</button>
+        <button id="navChange" class="btn">Change destination</button>
+        <button id="navStop" class="btn">Stop navigation</button>
+        <button id="uberBtn" class="btn" hidden>Open Uber (does not book)</button>
+      </div>
+      <a id="mapLink" hidden target="_blank" rel="noopener noreferrer">Open in Google Maps (detection pauses)</a>
+      <p class="note">Map directions are not a check that the way is safe.</p>
+    </section>
+
+    <section id="detected" class="panel" aria-labelledby="detectedTitle" hidden>
+      <h2 id="detectedTitle">In view</h2>
+      <!-- The overlay as text: readable by touch exploration and on a Braille display. -->
+      <div id="results" role="list" aria-labelledby="detectedTitle"></div>
+    </section>
+
+    <p class="note">Visual assistance can miss hazards. Keep using your cane or guide dog.</p>
+    <details>
+      <summary>Device status</summary>
+      <p id="componentStatus">Camera: off. Microphone: off. Detection: idle. OCR: idle.</p>
+    </details>
   </div>
+
+  <section id="technical" aria-labelledby="techTitle" hidden>
+    <div class="tech-head">
+      <h2 id="techTitle" tabindex="-1">Technical demo</h2>
+      <button id="techExit" class="btn">Exit technical view</button>
+    </div>
+    <p class="note">Real values from the latest frames. Location and destinations are not shown.</p>
+    <ol id="techFlow" aria-label="Processing pipeline"></ol>
+    <h3 class="note">Straightened text regions, redrawn here from the detector's corners</h3>
+    <div id="techCrops"></div>
+    <div id="techStages"></div>
+    <h3 class="note">Recent voice decisions</h3>
+    <ul id="techEvents"></ul>
+  </section>
+
+  <div id="dock" role="group" aria-label="Voice controls">
+    <button id="repeatBtn" class="dock-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Repeat</button>
+    <button id="voiceBtn" class="dock-btn mic" aria-pressed="false"><i class="disc" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></i><span>Voice off</span></button>
+    <button id="silenceBtn" class="dock-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Stop speech</button>
+  </div>
+</main>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Settings</h2>
+  <div class="list">
+    <button id="hapticBtn" class="btn" aria-pressed="true">Vibration: on</button>
+    <button id="muteBtn" class="btn" aria-pressed="false">Sound: on</button>
+    <button id="hazOnly" class="btn" aria-pressed="false">Hazards only</button>
+    <button id="contrastBtn" class="btn" aria-pressed="false">High contrast: off</button>
+    <p id="rateValue" role="status">Speech speed: 105 percent</p>
+    <div class="row">
+      <button id="rateDown" class="btn">Speak slower</button>
+      <button id="rateUp" class="btn">Speak faster</button>
+    </div>
+    <button id="introBtn" class="btn">Hear the introduction</button>
+    <button id="calibChip" class="btn">Calibrate camera</button>
+    <button id="techBtn" class="btn" aria-pressed="false">Technical demo view</button>
+    <button id="stopAll" class="btn">Stop camera and microphone</button>
+    <button id="settingsClose" class="btn main">Close settings</button>
+  </div>
+</dialog>
+
+<!-- Earlier controls that the layout replaces. Kept out of sight and out of the accessibility tree. -->
+<div hidden>
+  <div id="modeChoices">
+    <button data-mode="ENVIRONMENT">Scan environment</button>
+    <button data-mode="SEARCH">Find something</button>
+    <button data-mode="NAVIGATION">Navigate</button>
+  </div>
+  <button id="enableVoice">Enable voice commands</button>
+  <button id="menuBtn">Back to main menu</button>
+  <button id="closeBtn">Close</button>
 </div>
-
-<div id="navSheet">
-  <div id="navCard">
-    <h2>🗺 Outdoor navigation</h2>
-    <p>Opens Google Maps for route distance, travel time and walking directions.</p>
-    <label for="dest">Destination</label><input id="dest" placeholder="Destination — e.g. City Hospital" autocomplete="off" enterkeyhint="go">
-    <button class="go" id="navGo">Start walking directions</button>
-    <button class="cls" id="navClose">Cancel</button>
-  </div>
-</div>
-
-<canvas id="work" hidden></canvas>
 
 <script src="/workflow.js"></script>
 <script src="/speech.js"></script>
 <script src="/realtime.js"></script>
+<script src="/haptics.js"></script>
+<script src="/guidance.js"></script>
+<script src="/assist.js"></script>
+<script src="/overlay.js"></script>
+<script src="/diagnostics.js"></script>
 <script src="/app.js"></script>
+<script src="/avatar.js"></script>
 </body>
 </html>

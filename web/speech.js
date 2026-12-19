@@ -1,15 +1,34 @@
 /* One recognizer, one utterance, and one restart timer. No UI-specific logic. */
 (function(root){
+  // A browser lists voices by name and language only; it never says how a voice sounds. These are name
+  // fragments of voices known to be female on the common platforms, best first. Nothing here is required
+  // to exist: with no match the language rule applies, and after that the browser's own default voice.
+  const FEMALE_VOICE_HINTS=['Aria','Jenny','Google UK English Female','Google US English','Samantha','Victoria','Zira',
+    'Neerja','Heera','Sonia','Libby','Karen','Moira','Tessa','Female'];
+  function pickVoice(voices,language,hints=FEMALE_VOICE_HINTS,saved=''){
+    const base=String(language||'en').split('-')[0].toLowerCase();
+    const usable=(voices||[]).filter(v=>String(v.lang||'').toLowerCase().startsWith(base));
+    const kept=saved&&usable.find(v=>v.name===saved);
+    if(kept)return kept;
+    for(const hint of hints){
+      const named=usable.filter(v=>String(v.name).toLowerCase().includes(hint.toLowerCase()));
+      // Within one name: the app's own accent first, then the higher-quality online variant.
+      if(named.length)return named.find(v=>v.lang===language)||named.find(v=>/natural|online/i.test(v.name))||named[0];
+    }
+    return usable.find(v=>v.lang===language&&v.localService)||usable.find(v=>v.lang===language)||null;
+  }
   class SpeechManager {
     constructor({Recognition, synthesis, Utterance, onCommand=()=>{}, onState=()=>{},
-      onError=()=>{}, onText=()=>{}, now=()=>Date.now(), setTimer=setTimeout,
-      clearTimer=clearTimeout, cooldown=650, language='en-IN', rate=1.05}={}) {
-      Object.assign(this,{synthesis,Utterance,onCommand,onState,onError,onText,now,setTimer,clearTimer,cooldown,language,rate});
+      onError=()=>{}, onText=()=>{}, onEvent=()=>{}, now=()=>Date.now(), setTimer=setTimeout,
+      clearTimer=clearTimeout, cooldown=650, language='en-IN', rate=1.05,
+      voiceHints=FEMALE_VOICE_HINTS, voiceName='', onVoice=()=>{}}={}) {
+      Object.assign(this,{synthesis,Utterance,onCommand,onState,onError,onText,onEvent,now,setTimer,clearTimer,cooldown,language,rate,voiceHints,voiceName,onVoice});
       // Browser timer functions reject an arbitrary class instance as their receiver.
       this.setTimer=(fn,ms)=>setTimer(fn,ms);this.clearTimer=id=>clearTimer(id);
       this.enabled=false; this.phase='off'; this.active=null; this.queue=[];
       this.recState='stopped'; this.resumeAt=0; this.lastText=''; this.lastEnd=-Infinity;
       this.restartTimer=null; this.stopTimer=null; this.speechTimer=null; this.serial=0;
+      this.run=0; this.heard=''; this.heardAt=-Infinity;
       this.rec=Recognition?new Recognition():null;
       if(this.rec){
         this.rec.continuous=true; this.rec.interimResults=false;
@@ -20,6 +39,7 @@
         };
         this.rec.onresult=e=>{
           if(!this.enabled||this.recState!=='listening'||this.active||this.now()<this.resumeAt)return;
+          this.netDown=false;
           // Ignore events captured before this listening session and delayed echo.
           if(e.timeStamp && this.listenStamp && e.timeStamp<this.listenStamp)return;
           for(let i=e.resultIndex??0;i<e.results.length;i++){
@@ -27,6 +47,9 @@
             const text=e.results[i][0].transcript.trim();
             if(!text)continue;
             if(this.now()-this.lastEnd<3000 && this._normal(text)===this._normal(this.lastText))continue;
+            // Some Android engines deliver one final result twice.
+            if(this._normal(text)===this.heard&&this.now()-this.heardAt<1000)continue;
+            this.heard=this._normal(text);this.heardAt=this.now();this.run=0;
             // A command can synchronously start TTS. Never process further results then.
             this.onCommand(text);
             if(this.active||!this.enabled)break;
@@ -42,8 +65,9 @@
           if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){
             this.enabled=false;this.onError('Microphone unavailable. Enable microphone access or use the controls.','recognition');
           }else if(e.error==='network'){
-            this.onError('Voice recognition is unavailable online. You can use the controls.','recognition');
-            this.resumeAt=this.now()+3000;
+            // Announced once per outage; the retry every 3 s stays silent until recognition works again.
+            if(!this.netDown)this.onError('Voice recognition is unavailable online. You can use the controls.','recognition');
+            this.netDown=true;this.resumeAt=this.now()+3000;
           }
           this._stopRecognition();
         };
@@ -57,6 +81,7 @@
         tts:this.active?'speaking':'idle',enabled:this.enabled});
     }
     listen(enabled=true){
+      if(enabled)this.netDown=false;
       this.enabled=!!enabled&&!!this.rec;
       if(!enabled){this.clearTimer(this.restartTimer);this.restartTimer=null;this._stopRecognition();}
       else this._resume();
@@ -103,29 +128,54 @@
       try{this.rec.abort();}catch(e){this.recState='stopped';this.clearTimer(this.stopTimer);}
     }
     cancel(){
+      for(const waiting of this.queue)this.onEvent(waiting,'discarded');
       this.queue=[];const old=this.active;this.active=null;this.serial++;
+      if(old)this.onEvent(old,'interrupted');
       this.clearTimer(this.speechTimer);this.speechTimer=null;
       if(old?.utterance){old.utterance.onend=null;old.utterance.onerror=null;}
       this.synthesis?.cancel();
       if(old){this.lastEnd=this.now();this.resumeAt=this.now()+this.cooldown;old.onDone?.(false);}
       this._resume();
     }
-    say(text,options={}){this.cancel();return this.enqueue({text,priority:1,...options});}
+    // A change of task drops what was waiting; a critical warning being spoken finishes first.
+    clear(){
+      if(this.active?.priority!==0){this.cancel();return;}
+      const dropped=this.queue.filter(x=>x.priority>0);this.queue=this.queue.filter(x=>x.priority===0);
+      for(const x of dropped){this.onEvent(x,'discarded');x.onDone?.(false);}
+    }
+    // The microphone is paused during speech. After four items without a break, routine detections wait
+    // long enough for the user to say Stop. Critical warnings and requested answers never wait.
+    needsGap(){return this.enabled&&!this.netDown&&this.run>=4&&!this.active&&this.now()<this.lastEnd+this.cooldown+1800;}
+    say(text,options={}){
+      if(this.active?.priority===0){
+        // A response never cuts a critical warning: it waits behind it and replaces older queued responses.
+        const dropped=this.queue.filter(x=>x.priority>0);this.queue=this.queue.filter(x=>x.priority===0);
+        dropped.forEach(x=>x.onDone?.(false));
+      }else this.cancel();
+      return this.enqueue({text,priority:1,expiresAt:Infinity,...options});
+    }
     enqueue(item){
       if(!item.text)return false;
       item={priority:3,key:item.text,expiresAt:this.now()+5000,...item};
+      if(!this.active&&this.now()>=this.lastEnd+this.cooldown+1800)this.run=0;
       if(this.active?.key===item.key||this.queue.some(x=>x.key===item.key))return false;
       if(this.active&&item.priority<this.active.priority){
         this.cancel();
       }
       // Keep only the newest normal observation. Critical/search can coexist briefly.
       if(item.priority>=3)this.queue=this.queue.filter(x=>x.priority<3);
-      this.queue.push(item);this.queue.sort((a,b)=>a.priority-b.priority);this.queue=this.queue.slice(0,3);
+      this.queue.push(item);this.queue.sort((a,b)=>a.priority-b.priority);
+      for(const dropped of this.queue.splice(3))dropped.onDone?.(false);
       this._drain();return true;
     }
     prune(){
-      this.queue=this.queue.filter(x=>x.expiresAt>=this.now()&&(!x.valid||x.valid()));
-      if(this.active?.priority>0&&this.active.valid&&!this.active.valid())this.cancel();
+      this.queue=this.queue.filter(x=>{
+        const why=x.expiresAt<this.now()?'discarded as stale':x.valid&&!x.valid()?'discarded, no longer current':'';
+        if(why)this.onEvent(x,why);
+        return !why;
+      });
+      // A sentence already being spoken finishes; mode changes and Stop call cancel() directly.
+      if(this.active?.priority>0&&!this.active.started&&this.active.valid&&!this.active.valid())this.cancel();
     }
     _drain(){
       if(this.active)return;
@@ -136,14 +186,15 @@
     }
     _begin(item){
       if(this.active!==item||item.started)return;
-      if(item.valid&&!item.valid()){this._finish(item,false);return;}
+      if(item.valid&&!item.valid()){item.outcome='discarded, no longer current';this._finish(item,false);return;}
       item.started=true;this.onText(item.text);this.lastText=item.text;
-      if(!this.synthesis||!this.Utterance){item.onStart?.();this._finish(item,true);return;}
+      if(!this.synthesis||!this.Utterance){item.outcome='shown on screen only';item.onStart?.();this._finish(item,true);return;}
       try{
         const u=new this.Utterance(item.text);item.utterance=u;u.rate=this.rate;u.lang=this.language;
-        const voices=this.synthesis.getVoices?.()||[];
-        u.voice=voices.find(v=>v.lang===this.language&&v.localService)||voices.find(v=>v.lang===this.language)||null;
-        u.onstart=()=>{if(this.active===item)item.onStart?.();};
+        // Chosen again for each utterance: browsers fill the voice list late, and a remembered voice can be uninstalled.
+        u.voice=pickVoice(this.synthesis.getVoices?.()||[],this.language,this.voiceHints,this.voiceName);
+        if(u.voice&&u.voice.name!==this.voiceName){this.voiceName=u.voice.name;this.onVoice(u.voice.name);}
+        u.onstart=()=>{if(this.active!==item)return;this.onEvent(item,'announcing');item.onStart?.();};
         u.onend=()=>this._finish(item,true);
         u.onerror=()=>{if(this.active===item)this.onError('Speech output unavailable. The message is shown on screen.');this._finish(item,false);};
         this.speechTimer=this.setTimer(()=>{
@@ -158,10 +209,12 @@
       if(this.active!==item)return;
       this.clearTimer(this.speechTimer);this.speechTimer=null;
       this.active=null;this.lastEnd=this.now();this.resumeAt=this.now()+this.cooldown;
+      if(completed)this.run++;
+      this.onEvent(item,item.outcome||(completed?'announced':'failed'));
       item.onDone?.(completed);this._state();this._drain();
     }
     stop(){this.listen(false);this.cancel();}
   }
-  root.AssistiveSpeech={SpeechManager};
+  root.AssistiveSpeech={SpeechManager,pickVoice,FEMALE_VOICE_HINTS};
   if(typeof module!=='undefined')module.exports=root.AssistiveSpeech;
 })(typeof window!=='undefined'?window:globalThis);

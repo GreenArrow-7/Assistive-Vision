@@ -1,0 +1,1609 @@
+{
+ "_about": "Concept lexicon for server/semantics.py. Data, not code: add a concept or a term here and every search path (camera, sign text, nearby place, voice) picks it up. 'terms' are interchangeable names. 'specific' identify the concept on a sign but are never expanded as synonyms (LADIES must not resolve to GENTS). 'classes' are detector class names that ARE this concept. 'parent' builds the hierarchy (taxi -> car -> vehicle). 'alternatives' are related concepts that are NOT the same thing and are always announced as alternatives. 'text' false means a written sign cannot identify it, so without a detector class the camera cannot find it. 'place' is how to look it up geographically. 'uses' are what a person does there; they feed the embedding model only and are never matched against sign text. 'not_typos' are real words that look like a listed name and must never be auto-corrected into it.",
+ "concepts": [
+  {
+   "id": "washroom",
+   "label": "washroom",
+   "kind": "facility",
+   "terms": [
+    "washroom",
+    "toilet",
+    "toilets",
+    "restroom",
+    "rest room",
+    "wash room",
+    "bathroom",
+    "wc",
+    "loo",
+    "lavatory",
+    "public toilet",
+    "water closet",
+    "powder room",
+    "comfort room",
+    "latrine",
+    "shauchalay",
+    "shauchalaya",
+    "शौचालय",
+    "ಶೌಚಾಲಯ"
+   ],
+   "specific": [
+    "gents",
+    "ladies",
+    "men",
+    "women",
+    "men's room",
+    "women's room"
+   ],
+   "classes": [
+    "toilet",
+    "sign_washroom"
+   ],
+   "gloss": "a room with toilets where you can relieve yourself and wash your hands",
+   "place": {
+    "query": "toilets",
+    "google": "public_bathroom"
+   },
+   "uses": [
+    "use the toilet",
+    "go to the bathroom",
+    "need to pee",
+    "relieve myself"
+   ]
+  },
+  {
+   "id": "exit",
+   "label": "exit",
+   "kind": "facility",
+   "terms": [
+    "exit",
+    "way out",
+    "exit door",
+    "exit sign",
+    "the way out",
+    "nikas",
+    "निकास"
+   ],
+   "classes": [
+    "sign_exit"
+   ],
+   "alternatives": [
+    "door",
+    "entrance"
+   ],
+   "gloss": "the way out of a building",
+   "uses": [
+    "get out of here",
+    "leave the building"
+   ]
+  },
+  {
+   "id": "emergency_exit",
+   "label": "emergency exit",
+   "kind": "facility",
+   "parent": "exit",
+   "terms": [
+    "emergency exit",
+    "fire exit",
+    "fire escape",
+    "emergency door"
+   ],
+   "gloss": "a door for leaving the building quickly in an emergency or a fire"
+  },
+  {
+   "id": "elevator",
+   "label": "lift",
+   "kind": "facility",
+   "terms": [
+    "lift",
+    "elevator",
+    "lifts",
+    "elevators"
+   ],
+   "classes": [
+    "sign_lift"
+   ],
+   "alternatives": [
+    "escalator",
+    "stairs"
+   ],
+   "gloss": "a lift or elevator that carries people between floors"
+  },
+  {
+   "id": "escalator",
+   "label": "escalator",
+   "kind": "facility",
+   "terms": [
+    "escalator",
+    "escalators",
+    "moving stairs",
+    "moving staircase"
+   ],
+   "alternatives": [
+    "stairs",
+    "elevator"
+   ],
+   "gloss": "moving stairs that carry people between floors"
+  },
+  {
+   "id": "stairs",
+   "label": "stairs",
+   "kind": "object",
+   "terms": [
+    "stairs",
+    "staircase",
+    "steps",
+    "stairway",
+    "stair",
+    "stairwell",
+    "flight of stairs",
+    "seedhi",
+    "सीढ़ी",
+    "mettilu",
+    "ಮೆಟ್ಟಿಲು"
+   ],
+   "classes": [
+    "stairs_up",
+    "stairs_down"
+   ],
+   "alternatives": [
+    "escalator",
+    "elevator"
+   ],
+   "gloss": "a staircase, steps for walking up or down between floors"
+  },
+  {
+   "id": "door",
+   "label": "door",
+   "kind": "object",
+   "terms": [
+    "door",
+    "doorway",
+    "doors",
+    "darwaza",
+    "दरवाज़ा",
+    "baagilu",
+    "ಬಾಗಿಲು"
+   ],
+   "classes": [
+    "door"
+   ],
+   "alternatives": [
+    "entrance",
+    "exit"
+   ],
+   "gloss": "a door or doorway you open to go into a room"
+  },
+  {
+   "id": "entrance",
+   "label": "entrance",
+   "kind": "facility",
+   "terms": [
+    "entrance",
+    "entry",
+    "way in",
+    "main entrance",
+    "gate",
+    "main gate",
+    "entry gate"
+   ],
+   "alternatives": [
+    "door"
+   ],
+   "gloss": "the entrance, the way into a building"
+  },
+  {
+   "id": "reception",
+   "label": "reception",
+   "kind": "facility",
+   "terms": [
+    "reception",
+    "front desk",
+    "help desk",
+    "helpdesk",
+    "information",
+    "information desk",
+    "information counter",
+    "enquiry",
+    "inquiry",
+    "enquiry counter",
+    "reception desk",
+    "customer service",
+    "may i help you"
+   ],
+   "classes": [
+    "sign_reception"
+   ],
+   "gloss": "the reception or help desk where staff answer questions and give information",
+   "uses": [
+    "ask for help",
+    "ask someone for information"
+   ]
+  },
+  {
+   "id": "pharmacy",
+   "label": "pharmacy",
+   "kind": "facility",
+   "parent": "medical_care",
+   "terms": [
+    "pharmacy",
+    "chemist",
+    "chemists",
+    "medical store",
+    "medical shop",
+    "medicals",
+    "drugstore",
+    "drug store",
+    "dispensary",
+    "medicine shop",
+    "dawakhana",
+    "davakhana",
+    "दवाखाना",
+    "medical"
+   ],
+   "gloss": "a shop that sells medicine, tablets and prescriptions",
+   "place": {
+    "query": "pharmacy",
+    "google": "pharmacy"
+   },
+   "uses": [
+    "buy medicine",
+    "get medicine",
+    "fill a prescription",
+    "buy tablets"
+   ]
+  },
+  {
+   "id": "hospital",
+   "label": "hospital",
+   "kind": "facility",
+   "parent": "medical_care",
+   "terms": [
+    "hospital",
+    "medical centre",
+    "medical center",
+    "healthcare facility",
+    "general hospital",
+    "aspatal",
+    "अस्पताल",
+    "aspatre",
+    "ಆಸ್ಪತ್ರೆ"
+   ],
+   "alternatives": [
+    "clinic"
+   ],
+   "gloss": "a hospital where sick or injured people are treated by doctors",
+   "place": {
+    "query": "hospital",
+    "google": "hospital"
+   },
+   "uses": [
+    "get treated by doctors",
+    "be admitted for treatment"
+   ]
+  },
+  {
+   "id": "emergency_room",
+   "label": "emergency department",
+   "kind": "facility",
+   "parent": "hospital",
+   "terms": [
+    "emergency department",
+    "emergency room",
+    "casualty",
+    "emergency ward",
+    "er",
+    "a&e",
+    "accident and emergency",
+    "emergency hospital",
+    "trauma centre",
+    "trauma center"
+   ],
+   "gloss": "the emergency department of a hospital for urgent treatment",
+   "place": {
+    "query": "hospital",
+    "google": "hospital",
+    "note": "I can't confirm it has an emergency department."
+   },
+   "uses": [
+    "medical emergency",
+    "i am badly hurt",
+    "need urgent treatment"
+   ]
+  },
+  {
+   "id": "clinic",
+   "label": "clinic",
+   "kind": "facility",
+   "parent": "medical_care",
+   "terms": [
+    "clinic",
+    "doctor",
+    "doctors",
+    "doctor's office",
+    "health centre",
+    "health center",
+    "polyclinic",
+    "nursing home",
+    "primary health centre"
+   ],
+   "alternatives": [
+    "hospital"
+   ],
+   "gloss": "a clinic or doctor's office for seeing a doctor",
+   "place": {
+    "query": "clinic",
+    "google": "doctor"
+   },
+   "uses": [
+    "see a doctor",
+    "consult a doctor",
+    "get a checkup"
+   ]
+  },
+  {
+   "id": "medical_care",
+   "label": "medical help",
+   "kind": "place",
+   "terms": [
+    "medical help",
+    "medical care",
+    "healthcare"
+   ],
+   "text": false,
+   "gloss": "somewhere to get medical care",
+   "place": {
+    "query": "hospital",
+    "google": "hospital"
+   }
+  },
+  {
+   "id": "restaurant",
+   "label": "restaurant",
+   "kind": "facility",
+   "parent": "food_place",
+   "terms": [
+    "restaurant",
+    "eatery",
+    "dining place",
+    "diner",
+    "hotel restaurant",
+    "mess",
+    "dhaba",
+    "tiffin centre",
+    "tiffin center",
+    "darshini",
+    "bistro"
+   ],
+   "alternatives": [
+    "cafe",
+    "cafeteria"
+   ],
+   "gloss": "a restaurant where you sit down and eat a meal",
+   "place": {
+    "query": "restaurant",
+    "google": "restaurant"
+   }
+  },
+  {
+   "id": "cafe",
+   "label": "cafe",
+   "kind": "facility",
+   "parent": "food_place",
+   "terms": [
+    "cafe",
+    "café",
+    "coffee shop",
+    "coffee house",
+    "tea shop",
+    "tea stall",
+    "coffee"
+   ],
+   "alternatives": [
+    "restaurant",
+    "cafeteria"
+   ],
+   "gloss": "a cafe or coffee shop for coffee, tea and snacks",
+   "place": {
+    "query": "cafe",
+    "google": "cafe"
+   },
+   "uses": [
+    "have a coffee",
+    "drink tea"
+   ]
+  },
+  {
+   "id": "cafeteria",
+   "label": "cafeteria",
+   "kind": "facility",
+   "parent": "food_place",
+   "terms": [
+    "cafeteria",
+    "canteen",
+    "food court",
+    "dining hall",
+    "mess hall"
+   ],
+   "alternatives": [
+    "restaurant",
+    "cafe"
+   ],
+   "gloss": "a cafeteria, canteen or food court inside a building",
+   "place": {
+    "query": "restaurant",
+    "google": "restaurant"
+   }
+  },
+  {
+   "id": "food_place",
+   "label": "place to eat",
+   "kind": "place",
+   "terms": [
+    "food place",
+    "place to eat",
+    "somewhere to eat",
+    "food",
+    "something to eat",
+    "khana",
+    "oota",
+    "ಊಟ"
+   ],
+   "text": false,
+   "gloss": "somewhere to eat food when you are hungry, lunch, dinner, breakfast, a meal",
+   "place": {
+    "query": "restaurant",
+    "google": "restaurant"
+   },
+   "uses": [
+    "i am hungry",
+    "get something to eat",
+    "have lunch",
+    "have dinner"
+   ]
+  },
+  {
+   "id": "atm",
+   "label": "ATM",
+   "kind": "facility",
+   "terms": [
+    "atm",
+    "cash machine",
+    "cashpoint",
+    "cash point",
+    "cash dispenser",
+    "atm machine",
+    "money machine"
+   ],
+   "alternatives": [
+    "bank"
+   ],
+   "gloss": "an ATM, a machine to withdraw cash money from your bank account",
+   "place": {
+    "query": "atm",
+    "google": "atm"
+   },
+   "uses": [
+    "withdraw cash",
+    "take out money",
+    "get cash"
+   ]
+  },
+  {
+   "id": "bank",
+   "label": "bank",
+   "kind": "facility",
+   "terms": [
+    "bank",
+    "bank branch"
+   ],
+   "alternatives": [
+    "atm"
+   ],
+   "gloss": "a bank branch for banking and money services",
+   "place": {
+    "query": "bank",
+    "google": "bank"
+   },
+   "uses": [
+    "deposit money",
+    "open a bank account"
+   ]
+  },
+  {
+   "id": "parking",
+   "label": "parking",
+   "kind": "facility",
+   "terms": [
+    "parking",
+    "car park",
+    "parking lot",
+    "parking area",
+    "car parking",
+    "vehicle parking"
+   ],
+   "specific": [
+    "p1",
+    "p2",
+    "basement parking"
+   ],
+   "gloss": "a parking area for cars and vehicles",
+   "place": {
+    "query": "parking",
+    "google": "parking"
+   },
+   "uses": [
+    "park my car"
+   ]
+  },
+  {
+   "id": "wheelchair_access",
+   "label": "wheelchair access",
+   "kind": "facility",
+   "terms": [
+    "wheelchair access",
+    "wheelchair",
+    "accessible",
+    "disabled",
+    "ramp",
+    "wheelchair ramp",
+    "accessible entrance",
+    "disabled access"
+   ],
+   "classes": [
+    "sign_wheelchair"
+   ],
+   "gloss": "wheelchair access, a ramp or accessible route for disabled people"
+  },
+  {
+   "id": "no_smoking",
+   "label": "no smoking sign",
+   "kind": "facility",
+   "terms": [
+    "no smoking",
+    "smoking prohibited",
+    "no smoking sign"
+   ],
+   "gloss": "a sign saying smoking is not allowed"
+  },
+  {
+   "id": "drinking_water",
+   "label": "drinking water",
+   "kind": "facility",
+   "terms": [
+    "drinking water",
+    "water fountain",
+    "water dispenser",
+    "water cooler",
+    "water",
+    "water point",
+    "water tap",
+    "paani",
+    "pani",
+    "पानी",
+    "neeru",
+    "ನೀರು",
+    "kudiyuva neeru"
+   ],
+   "alternatives": [
+    "bottle"
+   ],
+   "gloss": "drinking water, a water fountain or dispenser to drink from when thirsty",
+   "place": {
+    "query": "drinking water",
+    "google": "drinking_water"
+   },
+   "uses": [
+    "i am thirsty",
+    "drink water",
+    "fill my water bottle"
+   ]
+  },
+  {
+   "id": "dustbin",
+   "label": "dustbin",
+   "kind": "object",
+   "terms": [
+    "dustbin",
+    "bin",
+    "trash can",
+    "garbage bin",
+    "wastebasket",
+    "waste bin",
+    "rubbish bin",
+    "trash bin",
+    "garbage can",
+    "waste basket",
+    "litter bin",
+    "dust bin",
+    "kachra dabba",
+    "trash"
+   ],
+   "classes": [
+    "dustbin"
+   ],
+   "gloss": "a dustbin or trash can to throw rubbish and garbage away",
+   "uses": [
+    "throw this away",
+    "throw rubbish",
+    "dispose of waste"
+   ]
+  },
+  {
+   "id": "seating",
+   "label": "seating",
+   "kind": "object",
+   "terms": [
+    "seating",
+    "seat",
+    "somewhere to sit",
+    "place to sit",
+    "seats"
+   ],
+   "text": false,
+   "gloss": "somewhere to sit down and rest",
+   "uses": [
+    "sit down",
+    "rest my legs",
+    "take a seat"
+   ]
+  },
+  {
+   "id": "chair",
+   "label": "chair",
+   "kind": "object",
+   "parent": "seating",
+   "terms": [
+    "chair",
+    "chairs",
+    "stool",
+    "armchair",
+    "kursi",
+    "कुर्सी",
+    "kurchi"
+   ],
+   "classes": [
+    "chair"
+   ],
+   "alternatives": [
+    "bench",
+    "couch"
+   ],
+   "text": false,
+   "gloss": "a chair to sit on"
+  },
+  {
+   "id": "bench",
+   "label": "bench",
+   "kind": "object",
+   "parent": "seating",
+   "terms": [
+    "bench",
+    "benches"
+   ],
+   "classes": [
+    "bench"
+   ],
+   "alternatives": [
+    "chair",
+    "couch"
+   ],
+   "text": false,
+   "gloss": "a bench, a long seat for several people"
+  },
+  {
+   "id": "couch",
+   "label": "sofa",
+   "kind": "object",
+   "parent": "seating",
+   "terms": [
+    "couch",
+    "sofa",
+    "settee"
+   ],
+   "classes": [
+    "couch"
+   ],
+   "alternatives": [
+    "chair",
+    "bench"
+   ],
+   "text": false,
+   "gloss": "a sofa or couch"
+  },
+  {
+   "id": "table",
+   "label": "table",
+   "kind": "object",
+   "terms": [
+    "table",
+    "desk",
+    "dining table",
+    "tables",
+    "mez",
+    "मेज़"
+   ],
+   "classes": [
+    "table",
+    "dining table"
+   ],
+   "text": false,
+   "gloss": "a table or desk"
+  },
+  {
+   "id": "bed",
+   "label": "bed",
+   "kind": "object",
+   "terms": [
+    "bed",
+    "cot",
+    "mattress"
+   ],
+   "classes": [
+    "bed"
+   ],
+   "text": false,
+   "gloss": "a bed to lie down and sleep on",
+   "uses": [
+    "lie down",
+    "go to sleep"
+   ]
+  },
+  {
+   "id": "person",
+   "label": "person",
+   "kind": "object",
+   "terms": [
+    "person",
+    "people",
+    "someone",
+    "somebody",
+    "human",
+    "man",
+    "woman",
+    "anyone",
+    "pedestrian",
+    "crowd"
+   ],
+   "classes": [
+    "person"
+   ],
+   "text": false,
+   "gloss": "a person, a human being standing or walking nearby"
+  },
+  {
+   "id": "vehicle",
+   "label": "vehicle",
+   "kind": "object",
+   "terms": [
+    "vehicle",
+    "vehicles",
+    "traffic",
+    "gaadi",
+    "gadi",
+    "गाड़ी"
+   ],
+   "text": false,
+   "gloss": "a vehicle on the road such as a car, bus, truck or motorbike"
+  },
+  {
+   "id": "car",
+   "label": "car",
+   "kind": "object",
+   "parent": "vehicle",
+   "terms": [
+    "car",
+    "cars",
+    "automobile",
+    "motor car"
+   ],
+   "classes": [
+    "car"
+   ],
+   "text": false,
+   "gloss": "a car, an automobile"
+  },
+  {
+   "id": "taxi",
+   "label": "taxi",
+   "kind": "object",
+   "parent": "car",
+   "terms": [
+    "taxi",
+    "cab",
+    "taxis",
+    "cabs",
+    "ola",
+    "uber cab"
+   ],
+   "gloss": "a taxi or cab you can hire for a ride",
+   "place": {
+    "query": "taxi",
+    "google": "taxi_stand"
+   },
+   "uses": [
+    "book a ride",
+    "get a ride home"
+   ]
+  },
+  {
+   "id": "auto_rickshaw",
+   "label": "auto rickshaw",
+   "kind": "object",
+   "parent": "vehicle",
+   "terms": [
+    "auto rickshaw",
+    "autorickshaw",
+    "auto",
+    "rickshaw",
+    "tuk tuk",
+    "three wheeler"
+   ],
+   "text": false,
+   "gloss": "an auto rickshaw, a three-wheeled taxi"
+  },
+  {
+   "id": "bus",
+   "label": "bus",
+   "kind": "object",
+   "parent": "vehicle",
+   "terms": [
+    "bus",
+    "buses",
+    "coach",
+    "minibus"
+   ],
+   "classes": [
+    "bus"
+   ],
+   "text": false,
+   "gloss": "a bus that carries passengers"
+  },
+  {
+   "id": "truck",
+   "label": "truck",
+   "kind": "object",
+   "parent": "vehicle",
+   "terms": [
+    "truck",
+    "lorry",
+    "trucks",
+    "lorries",
+    "tempo",
+    "goods vehicle"
+   ],
+   "classes": [
+    "truck"
+   ],
+   "text": false,
+   "gloss": "a truck or lorry carrying goods"
+  },
+  {
+   "id": "motorcycle",
+   "label": "motorcycle",
+   "kind": "object",
+   "parent": "vehicle",
+   "terms": [
+    "motorcycle",
+    "motorbike",
+    "bike",
+    "scooter",
+    "two wheeler",
+    "moped",
+    "scooty"
+   ],
+   "classes": [
+    "motorcycle"
+   ],
+   "text": false,
+   "gloss": "a motorcycle, motorbike or scooter"
+  },
+  {
+   "id": "bicycle",
+   "label": "bicycle",
+   "kind": "object",
+   "parent": "vehicle",
+   "terms": [
+    "bicycle",
+    "cycle",
+    "pushbike",
+    "bicycles",
+    "cycles"
+   ],
+   "classes": [
+    "bicycle"
+   ],
+   "text": false,
+   "gloss": "a bicycle, a pedal cycle"
+  },
+  {
+   "id": "train",
+   "label": "train",
+   "kind": "object",
+   "parent": "vehicle",
+   "terms": [
+    "train",
+    "trains",
+    "railway train",
+    "locomotive"
+   ],
+   "classes": [
+    "train"
+   ],
+   "text": false,
+   "gloss": "a train on railway tracks"
+  },
+  {
+   "id": "traffic_light",
+   "label": "traffic light",
+   "kind": "object",
+   "terms": [
+    "traffic light",
+    "traffic signal",
+    "signal",
+    "traffic lights",
+    "stop light",
+    "signal light"
+   ],
+   "classes": [
+    "traffic light"
+   ],
+   "text": false,
+   "gloss": "a traffic light or traffic signal at a road junction"
+  },
+  {
+   "id": "stop_sign",
+   "label": "stop sign",
+   "kind": "object",
+   "terms": [
+    "stop sign",
+    "stop board"
+   ],
+   "classes": [
+    "stop sign"
+   ],
+   "gloss": "a red stop sign on the road"
+  },
+  {
+   "id": "pedestrian_crossing",
+   "label": "pedestrian crossing",
+   "kind": "object",
+   "terms": [
+    "pedestrian crossing",
+    "zebra crossing",
+    "crosswalk",
+    "cross walk",
+    "road crossing",
+    "zebra lines",
+    "crossing"
+   ],
+   "alternatives": [
+    "traffic_light"
+   ],
+   "text": false,
+   "gloss": "a zebra crossing or crosswalk where pedestrians cross the road"
+  },
+  {
+   "id": "fire_hydrant",
+   "label": "fire hydrant",
+   "kind": "object",
+   "terms": [
+    "fire hydrant",
+    "hydrant"
+   ],
+   "classes": [
+    "fire hydrant"
+   ],
+   "text": false,
+   "gloss": "a fire hydrant on the pavement"
+  },
+  {
+   "id": "fire_extinguisher",
+   "label": "fire extinguisher",
+   "kind": "object",
+   "terms": [
+    "fire extinguisher",
+    "extinguisher"
+   ],
+   "gloss": "a fire extinguisher for putting out a fire"
+  },
+  {
+   "id": "bag",
+   "label": "bag",
+   "kind": "object",
+   "terms": [
+    "bag",
+    "bags",
+    "luggage",
+    "baggage"
+   ],
+   "text": false,
+   "gloss": "a bag or luggage"
+  },
+  {
+   "id": "backpack",
+   "label": "backpack",
+   "kind": "object",
+   "parent": "bag",
+   "terms": [
+    "backpack",
+    "rucksack",
+    "school bag",
+    "knapsack"
+   ],
+   "classes": [
+    "backpack"
+   ],
+   "text": false,
+   "gloss": "a backpack worn on the back"
+  },
+  {
+   "id": "handbag",
+   "label": "handbag",
+   "kind": "object",
+   "parent": "bag",
+   "terms": [
+    "handbag",
+    "purse",
+    "hand bag"
+   ],
+   "classes": [
+    "handbag"
+   ],
+   "text": false,
+   "gloss": "a handbag or purse"
+  },
+  {
+   "id": "suitcase",
+   "label": "suitcase",
+   "kind": "object",
+   "parent": "bag",
+   "terms": [
+    "suitcase",
+    "trolley bag",
+    "travel bag",
+    "briefcase"
+   ],
+   "classes": [
+    "suitcase"
+   ],
+   "text": false,
+   "gloss": "a suitcase for travelling"
+  },
+  {
+   "id": "bottle",
+   "label": "bottle",
+   "kind": "object",
+   "terms": [
+    "bottle",
+    "water bottle",
+    "bottles"
+   ],
+   "classes": [
+    "bottle"
+   ],
+   "text": false,
+   "gloss": "a bottle"
+  },
+  {
+   "id": "cup",
+   "label": "cup",
+   "kind": "object",
+   "terms": [
+    "cup",
+    "mug",
+    "glass",
+    "tumbler"
+   ],
+   "classes": [
+    "cup"
+   ],
+   "text": false,
+   "gloss": "a cup, mug or drinking glass"
+  },
+  {
+   "id": "phone",
+   "label": "phone",
+   "kind": "object",
+   "terms": [
+    "phone",
+    "cell phone",
+    "mobile",
+    "mobile phone",
+    "smartphone",
+    "cellphone"
+   ],
+   "classes": [
+    "cell phone"
+   ],
+   "text": false,
+   "gloss": "a mobile phone"
+  },
+  {
+   "id": "laptop",
+   "label": "laptop",
+   "kind": "object",
+   "terms": [
+    "laptop",
+    "notebook computer",
+    "computer"
+   ],
+   "classes": [
+    "laptop"
+   ],
+   "text": false,
+   "gloss": "a laptop computer"
+  },
+  {
+   "id": "tv",
+   "label": "television",
+   "kind": "object",
+   "terms": [
+    "tv",
+    "television",
+    "screen",
+    "monitor",
+    "display"
+   ],
+   "classes": [
+    "tv"
+   ],
+   "text": false,
+   "gloss": "a television or display screen"
+  },
+  {
+   "id": "book",
+   "label": "book",
+   "kind": "object",
+   "terms": [
+    "book",
+    "books",
+    "notebook"
+   ],
+   "classes": [
+    "book"
+   ],
+   "text": false,
+   "gloss": "a book"
+  },
+  {
+   "id": "umbrella",
+   "label": "umbrella",
+   "kind": "object",
+   "terms": [
+    "umbrella",
+    "brolly",
+    "chatri"
+   ],
+   "classes": [
+    "umbrella"
+   ],
+   "text": false,
+   "gloss": "an umbrella"
+  },
+  {
+   "id": "sink",
+   "label": "sink",
+   "kind": "object",
+   "terms": [
+    "sink",
+    "wash basin",
+    "washbasin",
+    "basin",
+    "hand wash"
+   ],
+   "classes": [
+    "sink"
+   ],
+   "text": false,
+   "gloss": "a sink or wash basin for washing hands"
+  },
+  {
+   "id": "refrigerator",
+   "label": "refrigerator",
+   "kind": "object",
+   "terms": [
+    "refrigerator",
+    "fridge",
+    "freezer"
+   ],
+   "classes": [
+    "refrigerator"
+   ],
+   "text": false,
+   "gloss": "a refrigerator or fridge"
+  },
+  {
+   "id": "plant",
+   "label": "plant",
+   "kind": "object",
+   "terms": [
+    "plant",
+    "potted plant",
+    "flower pot",
+    "plants"
+   ],
+   "classes": [
+    "potted plant"
+   ],
+   "text": false,
+   "gloss": "a potted plant"
+  },
+  {
+   "id": "animal",
+   "label": "animal",
+   "kind": "object",
+   "terms": [
+    "animal",
+    "animals",
+    "pet"
+   ],
+   "text": false,
+   "gloss": "an animal"
+  },
+  {
+   "id": "dog",
+   "label": "dog",
+   "kind": "object",
+   "parent": "animal",
+   "terms": [
+    "dog",
+    "puppy",
+    "dogs",
+    "kutta"
+   ],
+   "classes": [
+    "dog"
+   ],
+   "text": false,
+   "gloss": "a dog"
+  },
+  {
+   "id": "cat",
+   "label": "cat",
+   "kind": "object",
+   "parent": "animal",
+   "terms": [
+    "cat",
+    "kitten",
+    "cats"
+   ],
+   "classes": [
+    "cat"
+   ],
+   "text": false,
+   "gloss": "a cat"
+  },
+  {
+   "id": "bus_stop",
+   "label": "bus stop",
+   "kind": "facility",
+   "terms": [
+    "bus stop",
+    "bus stand",
+    "bus station",
+    "bus shelter",
+    "bus bay",
+    "bus terminal",
+    "bus depot"
+   ],
+   "gloss": "a bus stop or bus stand where you wait for and board a bus",
+   "place": {
+    "query": "bus stop",
+    "google": "bus_station"
+   },
+   "uses": [
+    "catch a bus",
+    "wait for the bus"
+   ]
+  },
+  {
+   "id": "railway_station",
+   "label": "railway station",
+   "kind": "place",
+   "terms": [
+    "railway station",
+    "train station",
+    "rail station",
+    "station",
+    "railway"
+   ],
+   "alternatives": [
+    "metro_station"
+   ],
+   "gloss": "a railway station where you catch a train",
+   "place": {
+    "query": "railway station",
+    "google": "train_station"
+   },
+   "uses": [
+    "catch a train",
+    "board a train"
+   ]
+  },
+  {
+   "id": "metro_station",
+   "label": "metro station",
+   "kind": "place",
+   "terms": [
+    "metro station",
+    "metro",
+    "subway",
+    "subway station",
+    "underground station",
+    "tube station"
+   ],
+   "alternatives": [
+    "railway_station"
+   ],
+   "gloss": "a metro or subway station",
+   "place": {
+    "query": "metro station",
+    "google": "subway_station"
+   }
+  },
+  {
+   "id": "grocery",
+   "label": "grocery store",
+   "kind": "place",
+   "terms": [
+    "grocery store",
+    "grocery",
+    "groceries",
+    "supermarket",
+    "kirana",
+    "kirana store",
+    "provision store",
+    "general store",
+    "department store",
+    "grocery shop",
+    "mart",
+    "hypermarket"
+   ],
+   "gloss": "a grocery store or supermarket to buy food, vegetables and household things",
+   "place": {
+    "query": "supermarket",
+    "google": "supermarket"
+   },
+   "uses": [
+    "buy groceries",
+    "buy vegetables",
+    "buy milk"
+   ]
+  },
+  {
+   "id": "police",
+   "label": "police station",
+   "kind": "place",
+   "terms": [
+    "police station",
+    "police",
+    "cop station",
+    "thana",
+    "police chowki"
+   ],
+   "gloss": "a police station to report a crime or get help from the police",
+   "place": {
+    "query": "police",
+    "google": "police"
+   },
+   "uses": [
+    "report a crime",
+    "report a theft",
+    "call the police"
+   ]
+  },
+  {
+   "id": "petrol_pump",
+   "label": "petrol pump",
+   "kind": "place",
+   "terms": [
+    "petrol pump",
+    "petrol bunk",
+    "gas station",
+    "fuel station",
+    "petrol station",
+    "filling station"
+   ],
+   "gloss": "a petrol pump or gas station for vehicle fuel",
+   "place": {
+    "query": "fuel",
+    "google": "gas_station"
+   },
+   "uses": [
+    "fill petrol",
+    "refuel the vehicle"
+   ]
+  },
+  {
+   "id": "hotel",
+   "label": "hotel",
+   "kind": "place",
+   "terms": [
+    "hotel",
+    "lodge",
+    "guest house",
+    "inn",
+    "place to stay",
+    "lodging"
+   ],
+   "gloss": "a hotel or lodge to stay the night",
+   "place": {
+    "query": "hotel",
+    "google": "lodging"
+   },
+   "uses": [
+    "stay the night",
+    "book a room"
+   ]
+  },
+  {
+   "id": "post_office",
+   "label": "post office",
+   "kind": "place",
+   "terms": [
+    "post office",
+    "postal office"
+   ],
+   "gloss": "a post office for sending letters and parcels",
+   "place": {
+    "query": "post office",
+    "google": "post_office"
+   },
+   "uses": [
+    "send a letter",
+    "send a parcel"
+   ]
+  },
+  {
+   "id": "library",
+   "label": "library",
+   "kind": "facility",
+   "terms": [
+    "library",
+    "reading room"
+   ],
+   "gloss": "a library with books to read and borrow",
+   "place": {
+    "query": "library",
+    "google": "library"
+   },
+   "uses": [
+    "borrow a book"
+   ]
+  },
+  {
+   "id": "ticket_counter",
+   "label": "ticket counter",
+   "kind": "facility",
+   "terms": [
+    "ticket counter",
+    "tickets",
+    "ticket office",
+    "booking counter",
+    "booking office",
+    "ticket window",
+    "billing counter",
+    "cash counter"
+   ],
+   "gloss": "a counter where you buy tickets or pay a bill",
+   "uses": [
+    "buy a ticket",
+    "pay the bill"
+   ]
+  },
+  {
+   "id": "worship",
+   "label": "place of worship",
+   "kind": "place",
+   "terms": [
+    "temple",
+    "mosque",
+    "church",
+    "masjid",
+    "mandir",
+    "gurudwara",
+    "place of worship",
+    "prayer hall",
+    "prayer room"
+   ],
+   "gloss": "a temple, mosque or church, a place to pray",
+   "place": {
+    "query": "place of worship",
+    "google": "place_of_worship"
+   },
+   "uses": [
+    "pray",
+    "offer prayers"
+   ]
+  },
+  {
+   "id": "school",
+   "label": "school",
+   "kind": "place",
+   "terms": [
+    "school",
+    "college",
+    "university",
+    "campus"
+   ],
+   "gloss": "a school, college or university",
+   "place": {
+    "query": "school",
+    "google": "school"
+   }
+  },
+  {
+   "id": "park",
+   "label": "park",
+   "kind": "place",
+   "terms": [
+    "park",
+    "garden",
+    "public garden",
+    "playground"
+   ],
+   "gloss": "a public park or garden to walk and sit in",
+   "place": {
+    "query": "park",
+    "google": "park"
+   },
+   "uses": [
+    "go for a walk outdoors"
+   ]
+  }
+ ],
+ "not_typos": [
+  "battle",
+  "beach",
+  "bends",
+  "boor",
+  "brain",
+  "bunch",
+  "cabin",
+  "cable",
+  "cables",
+  "cart",
+  "carts",
+  "chain",
+  "chains",
+  "chairman",
+  "coach class",
+  "collage",
+  "drain",
+  "floor",
+  "glasses",
+  "grain",
+  "guardian",
+  "hostel",
+  "label",
+  "later",
+  "latter",
+  "lunch",
+  "palace",
+  "plane",
+  "planet",
+  "polish",
+  "poor",
+  "prison",
+  "punch",
+  "signal box",
+  "sing",
+  "singer",
+  "stable",
+  "stall",
+  "stare",
+  "stares",
+  "store",
+  "stores",
+  "tablet",
+  "tablets",
+  "template",
+  "thicket",
+  "track",
+  "tracks",
+  "trunk",
+  "wafer",
+  "waiter",
+  "weather"
+ ]
+}

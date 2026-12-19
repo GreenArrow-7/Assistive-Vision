@@ -1,0 +1,1678 @@
+{
+ "meta": {
+  "recorded_at": "2026-10-03",
+  "server_version": "1.9",
+  "object_model": "yolov8n.pt",
+  "object_schema": "coco",
+  "text_pipeline": "EasyOCR (CRAFT detector) with oriented quads",
+  "note": "Detections were recorded from the real pipeline on the listed images. Scenes marked simulated are hand-written and are not detector results."
+ },
+ "keywords": [
+  "washroom",
+  "restroom",
+  "rest room",
+  "toilet",
+  "ladies",
+  "exit",
+  "emergency exit",
+  "pharmacy",
+  "room 204",
+  "cabin",
+  "atme",
+  "chair",
+  "person",
+  "table",
+  "door",
+  "stairs",
+  "plant",
+  "potted plant",
+  "menu",
+  "men"
+ ],
+ "scenes": [
+  {
+   "id": "cabin_signs",
+   "description": "Recorded frame from the project's own walkthrough: wall signs for the principal cabin and an accessible route.",
+   "image": "cabin_signs.jpg",
+   "simulated": false,
+   "frame": {
+    "w": 478,
+    "h": 850
+   },
+   "raw": {
+    "objects": [],
+    "hazards": [],
+    "texts": [
+     {
+      "label": "CABIN",
+      "box": [
+       0.62134,
+       0.34235,
+       0.70084,
+       0.36118
+      ],
+      "conf": 0.99563555250774,
+      "quad": [
+       [
+        0.62134,
+        0.34235
+       ],
+       [
+        0.70084,
+        0.34235
+       ],
+       [
+        0.70084,
+        0.36118
+       ],
+       [
+        0.62134,
+        0.36118
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text"
+     }
+    ]
+   },
+   "api": {
+    "objects": {
+     "speech": "No reliable text or objects identified in this view.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": true,
+     "component_errors": [],
+     "ocr_active": false,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 478,
+      "h": 850
+     },
+     "demo": false
+    },
+    "text": {
+     "speech": "I can see: CABIN straight ahead.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": false,
+     "component_errors": [],
+     "ocr_active": true,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [
+      {
+       "label": "CABIN",
+       "box": [
+        297,
+        291,
+        335,
+        307
+       ],
+       "conf": 0.99563555250774,
+       "quad": [
+        [
+         297.0,
+         291.0
+        ],
+        [
+         335.0,
+         291.0
+        ],
+        [
+         335.0,
+         307.0
+        ],
+        [
+         297.0,
+         307.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "text",
+       "direction": "straight ahead",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "symbols": [],
+     "frame": {
+      "w": 478,
+      "h": 850
+     },
+     "demo": false
+    }
+   },
+   "matches": {
+    "cabin": {
+     "objects": null,
+     "text": {
+      "label": "CABIN",
+      "box": [
+       297,
+       291,
+       335,
+       307
+      ],
+      "conf": 0.99563555250774,
+      "quad": [
+       [
+        297.00052,
+        290.9975
+       ],
+       [
+        335.00152,
+        290.9975
+       ],
+       [
+        335.00152,
+        307.003
+       ],
+       [
+        297.00052,
+        307.003
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text",
+      "direction": "straight ahead",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "id": "college_front",
+   "description": "Recorded frame from the project's own walkthrough: the college building with its tilted name board.",
+   "image": "college_front.jpg",
+   "simulated": false,
+   "frame": {
+    "w": 478,
+    "h": 850
+   },
+   "raw": {
+    "objects": [],
+    "hazards": [],
+    "texts": [
+     {
+      "label": "atme",
+      "box": [
+       0.18619,
+       0.09647,
+       0.43096,
+       0.18235
+      ],
+      "conf": 0.9998829364776611,
+      "quad": [
+       [
+        0.21632,
+        0.09652
+       ],
+       [
+        0.43303,
+        0.14436
+       ],
+       [
+        0.40502,
+        0.18348
+       ],
+       [
+        0.18621,
+        0.13564
+       ]
+      ],
+      "angle": 21.4,
+      "kind": "text"
+     }
+    ]
+   },
+   "api": {
+    "objects": {
+     "speech": "No reliable text or objects identified in this view.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": true,
+     "component_errors": [],
+     "ocr_active": false,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 478,
+      "h": 850
+     },
+     "demo": false
+    },
+    "text": {
+     "speech": "I can see: atme on your left.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": false,
+     "component_errors": [],
+     "ocr_active": true,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [
+      {
+       "label": "atme",
+       "box": [
+        89,
+        82,
+        206,
+        155
+       ],
+       "conf": 0.9998829364776611,
+       "quad": [
+        [
+         103.40077848228802,
+         82.04513798310093
+        ],
+        [
+         206.98946326783516,
+         122.70985721688471
+        ],
+        [
+         193.59922151771198,
+         155.95486201689906
+        ],
+        [
+         89.01053673216482,
+         115.29014278311529
+        ]
+       ],
+       "angle": 21.4,
+       "kind": "text",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "symbols": [],
+     "frame": {
+      "w": 478,
+      "h": 850
+     },
+     "demo": false
+    }
+   },
+   "matches": {
+    "atme": {
+     "objects": null,
+     "text": {
+      "label": "atme",
+      "box": [
+       89,
+       82,
+       206,
+       155
+      ],
+      "conf": 0.9998829364776611,
+      "quad": [
+       [
+        103.40096000000001,
+        82.042
+       ],
+       [
+        206.98834000000002,
+        122.70599999999999
+       ],
+       [
+        193.59956,
+        155.958
+       ],
+       [
+        89.00837999999999,
+        115.29400000000001
+       ]
+      ],
+      "angle": 21.4,
+      "kind": "text",
+      "direction": "on your left",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "id": "campus_steps",
+   "description": "Recorded frame from the project's own walkthrough: campus steps with a plant beside them.",
+   "image": "campus_steps.jpg",
+   "simulated": false,
+   "frame": {
+    "w": 478,
+    "h": 850
+   },
+   "raw": {
+    "objects": [],
+    "hazards": [
+     {
+      "label": "potted plant",
+      "raw": "potted plant",
+      "box": [
+       0.64017,
+       0.72941,
+       0.83891,
+       0.86588
+      ],
+      "conf": 0.80832839012146,
+      "kind": "hazard"
+     }
+    ],
+    "texts": []
+   },
+   "api": {
+    "objects": {
+     "speech": "Caution. potted plant, about three steps on your right.",
+     "hazard_count": 1,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": true,
+     "component_errors": [],
+     "ocr_active": false,
+     "priority": 1,
+     "keyword": "",
+     "match": null,
+     "hazards": [
+      {
+       "label": "potted plant",
+       "raw": "potted plant",
+       "box": [
+        306,
+        620,
+        401,
+        736
+       ],
+       "conf": 0.80832839012146,
+       "kind": "hazard",
+       "direction": "on your right",
+       "proximity": "nearby",
+       "distance_method": "monocular approximation",
+       "steps": 3,
+       "critical": false
+      }
+     ],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 478,
+      "h": 850
+     },
+     "demo": false
+    },
+    "text": {
+     "speech": "No reliable text or objects identified in this view.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": false,
+     "component_errors": [],
+     "ocr_active": true,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 478,
+      "h": 850
+     },
+     "demo": false
+    }
+   },
+   "matches": {
+    "plant": {
+     "objects": {
+      "label": "potted plant",
+      "raw": "potted plant",
+      "box": [
+       306,
+       620,
+       401,
+       736
+      ],
+      "conf": 0.80832839012146,
+      "kind": "hazard",
+      "direction": "on your right",
+      "proximity": "nearby",
+      "distance_method": "monocular approximation",
+      "steps": 3,
+      "critical": false
+     },
+     "text": null
+    },
+    "potted plant": {
+     "objects": {
+      "label": "potted plant",
+      "raw": "potted plant",
+      "box": [
+       306,
+       620,
+       401,
+       736
+      ],
+      "conf": 0.80832839012146,
+      "kind": "hazard",
+      "direction": "on your right",
+      "proximity": "nearby",
+      "distance_method": "monocular approximation",
+      "steps": 3,
+      "critical": false
+     },
+     "text": null
+    }
+   }
+  },
+  {
+   "id": "exit_tilted",
+   "description": "Generated test sign: a tilted EXIT board, to show oriented text reading.",
+   "image": "exit_tilted.jpg",
+   "simulated": false,
+   "frame": {
+    "w": 720,
+    "h": 960
+   },
+   "raw": {
+    "objects": [],
+    "hazards": [],
+    "texts": [
+     {
+      "label": "EXIT",
+      "box": [
+       0.62639,
+       0.26458,
+       0.81111,
+       0.34687
+      ],
+      "conf": 0.9976939558982849,
+      "quad": [
+       [
+        0.64601,
+        0.26465
+       ],
+       [
+        0.81236,
+        0.29259
+       ],
+       [
+        0.79149,
+        0.34785
+       ],
+       [
+        0.62653,
+        0.31887
+       ]
+      ],
+      "angle": 12.6,
+      "kind": "text"
+     }
+    ]
+   },
+   "api": {
+    "objects": {
+     "speech": "No reliable text or objects identified in this view.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": true,
+     "component_errors": [],
+     "ocr_active": false,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    },
+    "text": {
+     "speech": "Signs: exit on your right.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": false,
+     "component_errors": [],
+     "ocr_active": true,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [
+      {
+       "label": "EXIT",
+       "box": [
+        451,
+        254,
+        584,
+        333
+       ],
+       "conf": 0.9976939558982849,
+       "quad": [
+        [
+         465.12703605703103,
+         254.06384518781087
+        ],
+        [
+         584.8961359928137,
+         280.888433378404
+        ],
+        [
+         569.872963942969,
+         333.9361548121891
+        ],
+        [
+         451.10386400718625,
+         306.111566621596
+        ]
+       ],
+       "angle": 12.6,
+       "kind": "text",
+       "direction": "on your right",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "symbols": [
+      {
+       "label": "exit",
+       "box": [
+        451,
+        254,
+        584,
+        333
+       ],
+       "conf": 0.9976939558982849,
+       "quad": [
+        [
+         465.12703605703103,
+         254.06384518781087
+        ],
+        [
+         584.8961359928137,
+         280.888433378404
+        ],
+        [
+         569.872963942969,
+         333.9361548121891
+        ],
+        [
+         451.10386400718625,
+         306.111566621596
+        ]
+       ],
+       "angle": 12.6,
+       "kind": "symbol",
+       "direction": "on your right",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    }
+   },
+   "matches": {
+    "exit": {
+     "objects": null,
+     "text": {
+      "label": "EXIT",
+      "box": [
+       451,
+       254,
+       584,
+       333
+      ],
+      "conf": 0.9976939558982849,
+      "quad": [
+       [
+        465.12719999999996,
+        254.064
+       ],
+       [
+        584.8992,
+        280.88640000000004
+       ],
+       [
+        569.8728,
+        333.936
+       ],
+       [
+        451.1016,
+        306.11519999999996
+       ]
+      ],
+      "angle": 12.6,
+      "kind": "text",
+      "direction": "on your right",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "id": "washroom_menu",
+   "description": "Generated test signs: GENTS WASHROOM on the left and a MENU board on the right.",
+   "image": "washroom_menu.jpg",
+   "simulated": false,
+   "frame": {
+    "w": 720,
+    "h": 960
+   },
+   "raw": {
+    "objects": [],
+    "hazards": [],
+    "texts": [
+     {
+      "label": "GENTS",
+      "box": [
+       0.13056,
+       0.23542,
+       0.36667,
+       0.2875
+      ],
+      "conf": 0.9999748366915521,
+      "quad": [
+       [
+        0.13056,
+        0.23542
+       ],
+       [
+        0.36667,
+        0.23542
+       ],
+       [
+        0.36667,
+        0.2875
+       ],
+       [
+        0.13056,
+        0.2875
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text"
+     },
+     {
+      "label": "MENU",
+      "box": [
+       0.65278,
+       0.28021,
+       0.85278,
+       0.33021
+      ],
+      "conf": 0.9999610185623169,
+      "quad": [
+       [
+        0.65278,
+        0.28021
+       ],
+       [
+        0.85278,
+        0.28021
+       ],
+       [
+        0.85278,
+        0.33021
+       ],
+       [
+        0.65278,
+        0.33021
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text"
+     },
+     {
+      "label": "WASHROOM",
+      "box": [
+       0.05,
+       0.32396,
+       0.44861,
+       0.37604
+      ],
+      "conf": 0.9998969487559639,
+      "quad": [
+       [
+        0.05,
+        0.32396
+       ],
+       [
+        0.44861,
+        0.32396
+       ],
+       [
+        0.44861,
+        0.37604
+       ],
+       [
+        0.05,
+        0.37604
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text"
+     }
+    ]
+   },
+   "api": {
+    "objects": {
+     "speech": "No reliable text or objects identified in this view.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": true,
+     "component_errors": [],
+     "ocr_active": false,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    },
+    "text": {
+     "speech": "Signs: washroom on your left. I can see: MENU on your right, WASHROOM on your left.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": false,
+     "component_errors": [],
+     "ocr_active": true,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [
+      {
+       "label": "GENTS",
+       "box": [
+        94,
+        226,
+        264,
+        276
+       ],
+       "conf": 0.9999748366915521,
+       "quad": [
+        [
+         94.0,
+         226.0
+        ],
+        [
+         264.0,
+         226.0
+        ],
+        [
+         264.0,
+         276.0
+        ],
+        [
+         94.0,
+         276.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "text",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      },
+      {
+       "label": "MENU",
+       "box": [
+        470,
+        269,
+        614,
+        317
+       ],
+       "conf": 0.9999610185623169,
+       "quad": [
+        [
+         470.0,
+         269.0
+        ],
+        [
+         614.0,
+         269.0
+        ],
+        [
+         614.0,
+         317.0
+        ],
+        [
+         470.0,
+         317.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "text",
+       "direction": "on your right",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      },
+      {
+       "label": "WASHROOM",
+       "box": [
+        36,
+        311,
+        323,
+        361
+       ],
+       "conf": 0.9998969487559639,
+       "quad": [
+        [
+         36.0,
+         311.0
+        ],
+        [
+         323.0,
+         311.0
+        ],
+        [
+         323.0,
+         361.0
+        ],
+        [
+         36.0,
+         361.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "text",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "symbols": [
+      {
+       "label": "washroom",
+       "box": [
+        94,
+        226,
+        264,
+        276
+       ],
+       "conf": 0.9999748366915521,
+       "quad": [
+        [
+         94.0,
+         226.0
+        ],
+        [
+         264.0,
+         226.0
+        ],
+        [
+         264.0,
+         276.0
+        ],
+        [
+         94.0,
+         276.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "symbol",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      },
+      {
+       "label": "washroom",
+       "box": [
+        36,
+        311,
+        323,
+        361
+       ],
+       "conf": 0.9998969487559639,
+       "quad": [
+        [
+         36.0,
+         311.0
+        ],
+        [
+         323.0,
+         311.0
+        ],
+        [
+         323.0,
+         361.0
+        ],
+        [
+         36.0,
+         361.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "symbol",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    }
+   },
+   "matches": {
+    "washroom": {
+     "objects": null,
+     "text": {
+      "label": "GENTS",
+      "box": [
+       94,
+       226,
+       264,
+       276
+      ],
+      "conf": 0.9999748366915521,
+      "quad": [
+       [
+        94.0032,
+        226.0032
+       ],
+       [
+        264.0024,
+        226.0032
+       ],
+       [
+        264.0024,
+        276.0
+       ],
+       [
+        94.0032,
+        276.0
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text",
+      "direction": "on your left",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    },
+    "restroom": {
+     "objects": null,
+     "text": {
+      "label": "GENTS",
+      "box": [
+       94,
+       226,
+       264,
+       276
+      ],
+      "conf": 0.9999748366915521,
+      "quad": [
+       [
+        94.0032,
+        226.0032
+       ],
+       [
+        264.0024,
+        226.0032
+       ],
+       [
+        264.0024,
+        276.0
+       ],
+       [
+        94.0032,
+        276.0
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text",
+      "direction": "on your left",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    },
+    "toilet": {
+     "objects": null,
+     "text": {
+      "label": "GENTS",
+      "box": [
+       94,
+       226,
+       264,
+       276
+      ],
+      "conf": 0.9999748366915521,
+      "quad": [
+       [
+        94.0032,
+        226.0032
+       ],
+       [
+        264.0024,
+        226.0032
+       ],
+       [
+        264.0024,
+        276.0
+       ],
+       [
+        94.0032,
+        276.0
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text",
+      "direction": "on your left",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    },
+    "menu": {
+     "objects": null,
+     "text": {
+      "label": "MENU",
+      "box": [
+       470,
+       269,
+       614,
+       317
+      ],
+      "conf": 0.9999610185623169,
+      "quad": [
+       [
+        470.0016,
+        269.0016
+       ],
+       [
+        614.0015999999999,
+        269.0016
+       ],
+       [
+        614.0015999999999,
+        317.0016
+       ],
+       [
+        470.0016,
+        317.0016
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text",
+      "direction": "on your right",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "id": "pharmacy_room",
+   "description": "Generated test sign: PHARMACY and ROOM 204.",
+   "image": "pharmacy_room.jpg",
+   "simulated": false,
+   "frame": {
+    "w": 720,
+    "h": 960
+   },
+   "raw": {
+    "objects": [],
+    "hazards": [],
+    "texts": [
+     {
+      "label": "PHARMACY",
+      "box": [
+       0.10556,
+       0.23542,
+       0.49722,
+       0.2875
+      ],
+      "conf": 0.9996904115463358,
+      "quad": [
+       [
+        0.10556,
+        0.23542
+       ],
+       [
+        0.49722,
+        0.23542
+       ],
+       [
+        0.49722,
+        0.2875
+       ],
+       [
+        0.10556,
+        0.2875
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text"
+     },
+     {
+      "label": "ROOM 204",
+      "box": [
+       0.12222,
+       0.325,
+       0.48056,
+       0.37708
+      ],
+      "conf": 0.9782586921667341,
+      "quad": [
+       [
+        0.12222,
+        0.325
+       ],
+       [
+        0.48056,
+        0.325
+       ],
+       [
+        0.48056,
+        0.37708
+       ],
+       [
+        0.12222,
+        0.37708
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text"
+     }
+    ]
+   },
+   "api": {
+    "objects": {
+     "speech": "No reliable text or objects identified in this view.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": true,
+     "component_errors": [],
+     "ocr_active": false,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    },
+    "text": {
+     "speech": "Signs: pharmacy on your left. I can see: ROOM 204 on your left.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": false,
+     "component_errors": [],
+     "ocr_active": true,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [
+      {
+       "label": "PHARMACY",
+       "box": [
+        76,
+        226,
+        358,
+        276
+       ],
+       "conf": 0.9996904115463358,
+       "quad": [
+        [
+         76.0,
+         226.0
+        ],
+        [
+         358.0,
+         226.0
+        ],
+        [
+         358.0,
+         276.0
+        ],
+        [
+         76.0,
+         276.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "text",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      },
+      {
+       "label": "ROOM 204",
+       "box": [
+        88,
+        312,
+        346,
+        362
+       ],
+       "conf": 0.9782586921667341,
+       "quad": [
+        [
+         88.0,
+         312.0
+        ],
+        [
+         346.0,
+         312.0
+        ],
+        [
+         346.0,
+         362.0
+        ],
+        [
+         88.0,
+         362.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "text",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "symbols": [
+      {
+       "label": "pharmacy",
+       "box": [
+        76,
+        226,
+        358,
+        276
+       ],
+       "conf": 0.9996904115463358,
+       "quad": [
+        [
+         76.0,
+         226.0
+        ],
+        [
+         358.0,
+         226.0
+        ],
+        [
+         358.0,
+         276.0
+        ],
+        [
+         76.0,
+         276.0
+        ]
+       ],
+       "angle": 0.0,
+       "kind": "symbol",
+       "direction": "on your left",
+       "proximity": "",
+       "steps": null,
+       "distance_method": "unavailable"
+      }
+     ],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    }
+   },
+   "matches": {
+    "pharmacy": {
+     "objects": null,
+     "text": {
+      "label": "PHARMACY",
+      "box": [
+       76,
+       226,
+       358,
+       276
+      ],
+      "conf": 0.9996904115463358,
+      "quad": [
+       [
+        76.0032,
+        226.0032
+       ],
+       [
+        357.9984,
+        226.0032
+       ],
+       [
+        357.9984,
+        276.0
+       ],
+       [
+        76.0032,
+        276.0
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text",
+      "direction": "on your left",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    },
+    "room 204": {
+     "objects": null,
+     "text": {
+      "label": "ROOM 204",
+      "box": [
+       88,
+       312,
+       346,
+       362
+      ],
+      "conf": 0.9782586921667341,
+      "quad": [
+       [
+        87.9984,
+        312.0
+       ],
+       [
+        346.0032,
+        312.0
+       ],
+       [
+        346.0032,
+        361.9968
+       ],
+       [
+        87.9984,
+        361.9968
+       ]
+      ],
+      "angle": 0.0,
+      "kind": "text",
+      "direction": "on your left",
+      "proximity": "",
+      "steps": null,
+      "distance_method": "unavailable"
+     }
+    }
+   }
+  },
+  {
+   "id": "stairs_down_simulated",
+   "description": "Simulated hazard, not a detector result: stairs going down straight ahead.",
+   "image": "stairs_down_simulated.jpg",
+   "simulated": true,
+   "frame": {
+    "w": 720,
+    "h": 960
+   },
+   "raw": {
+    "objects": [],
+    "texts": [],
+    "hazards": [
+     {
+      "label": "stairs going down",
+      "raw": "stairs_down",
+      "box": [
+       0.28,
+       0.55,
+       0.72,
+       0.95
+      ],
+      "conf": 0.9,
+      "kind": "hazard"
+     }
+    ]
+   },
+   "api": {
+    "objects": {
+     "speech": "Warning! stairs going down straight ahead, very close. Stop and proceed carefully.",
+     "hazard_count": 1,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": true,
+     "component_errors": [],
+     "ocr_active": false,
+     "priority": 0,
+     "keyword": "",
+     "match": null,
+     "hazards": [
+      {
+       "label": "stairs going down",
+       "raw": "stairs_down",
+       "box": [
+        202,
+        528,
+        518,
+        912
+       ],
+       "conf": 0.9,
+       "kind": "hazard",
+       "direction": "straight ahead",
+       "proximity": "very close",
+       "distance_method": "monocular approximation",
+       "steps": null,
+       "critical": true
+      }
+     ],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    },
+    "text": {
+     "speech": "No reliable text or objects identified in this view.",
+     "hazard_count": 0,
+     "blur": false,
+     "frame_quality": "normal",
+     "object_active": false,
+     "component_errors": [],
+     "ocr_active": true,
+     "priority": 3,
+     "keyword": "",
+     "match": null,
+     "hazards": [],
+     "objects": [],
+     "texts": [],
+     "symbols": [],
+     "frame": {
+      "w": 720,
+      "h": 960
+     },
+     "demo": false
+    }
+   },
+   "matches": {
+    "stairs": {
+     "objects": {
+      "label": "stairs going down",
+      "raw": "stairs_down",
+      "box": [
+       202,
+       528,
+       518,
+       912
+      ],
+      "conf": 0.9,
+      "kind": "hazard",
+      "direction": "straight ahead",
+      "proximity": "very close",
+      "distance_method": "monocular approximation",
+      "steps": null,
+      "critical": true
+     },
+     "text": null
+    }
+   }
+  }
+ ],
+ "routes": [
+  {
+   "query": "mysore palace",
+   "aliases": [
+    "mysuru palace",
+    "palace"
+   ],
+   "origin": {
+    "name": "ATME College of Engineering",
+    "lat": 12.3038443,
+    "lon": 76.7114295
+   },
+   "response": {
+    "provider": "nominatim+osrm",
+    "destination": "mysore palace",
+    "resolved": true,
+    "display_name": "Mysore Palace, Sayyaji Rao Road, Vani Vilas, Mysuru, Mysuru taluk, Mysuru District, Karnataka, 570001, India",
+    "dest_lat": 12.3052197,
+    "dest_lon": 76.6553846,
+    "distance_m": 6916.4,
+    "duration_s": 429.1,
+    "error": null,
+    "maps_url": "https://www.google.com/maps/dir/?api=1&destination=12.3052197%2C76.6553846&dir_action=navigate&travelmode=walking&origin=12.3038443%2C76.7114295",
+    "speech": "Mysore Palace is approximately 6.9 kilometres away. About 7 minutes by vehicle. Walking at a normal pace would take roughly 1 hour 32 minutes."
+   }
+  },
+  {
+   "query": "bangalore palace",
+   "aliases": [
+    "bengaluru palace"
+   ],
+   "origin": {
+    "name": "ATME College of Engineering",
+    "lat": 12.3038443,
+    "lon": 76.7114295
+   },
+   "response": {
+    "provider": "nominatim+osrm",
+    "destination": "bangalore palace",
+    "resolved": true,
+    "display_name": "Bangalore Palace, Jayamahal Road, Rajamahal, Bengaluru West City Corporation, Bengaluru, Bangalore North, Bengaluru Urban, Karnataka, 560006, India",
+    "dest_lat": 12.9985954,
+    "dest_lon": 77.5920086,
+    "distance_m": 147374.8,
+    "duration_s": 7485.4,
+    "error": null,
+    "maps_url": "https://www.google.com/maps/dir/?api=1&destination=12.9985954%2C77.5920086&dir_action=navigate&origin=12.3038443%2C76.7114295",
+    "speech": "Bangalore Palace is approximately 147 kilometres away. About 2 hours 5 minutes by vehicle."
+   }
+  },
+  {
+   "query": "mysore zoo",
+   "aliases": [
+    "mysuru zoo",
+    "zoo"
+   ],
+   "origin": {
+    "name": "ATME College of Engineering",
+    "lat": 12.3038443,
+    "lon": 76.7114295
+   },
+   "response": {
+    "provider": "nominatim+osrm",
+    "destination": "mysore zoo",
+    "resolved": true,
+    "display_name": "Sri Chamarajendra Zoological Garden, Kozhikode - Kollegal Highway, Race Course, Mysuru, Mysuru taluk, Mysuru District, Karnataka, 570001, India",
+    "dest_lat": 12.3006384,
+    "dest_lon": 76.6682663,
+    "distance_m": 5421.7,
+    "duration_s": 316.6,
+    "error": null,
+    "maps_url": "https://www.google.com/maps/dir/?api=1&destination=12.3006384%2C76.6682663&dir_action=navigate&travelmode=walking&origin=12.3038443%2C76.7114295",
+    "speech": "Sri Chamarajendra Zoological Garden is approximately 5.4 kilometres away. About 5 minutes by vehicle. Walking at a normal pace would take roughly 1 hour 12 minutes."
+   }
+  },
+  {
+   "query": "chamundi hills",
+   "aliases": [
+    "chamundi hill",
+    "chamundi"
+   ],
+   "origin": {
+    "name": "ATME College of Engineering",
+    "lat": 12.3038443,
+    "lon": 76.7114295
+   },
+   "response": {
+    "provider": "nominatim+osrm",
+    "destination": "chamundi hills",
+    "resolved": true,
+    "display_name": "Chamundi Hills Foot, Chamundi Hill Road, K C Layout, Mysuru, Mysuru taluk, Mysuru District, Karnataka, 570001, India",
+    "dest_lat": 12.29286,
+    "dest_lon": 76.68275,
+    "distance_m": 4662.6,
+    "duration_s": 277.5,
+    "error": null,
+    "maps_url": "https://www.google.com/maps/dir/?api=1&destination=12.29286%2C76.68275&dir_action=navigate&travelmode=walking&origin=12.3038443%2C76.7114295",
+    "speech": "Chamundi Hills Foot is approximately 4.7 kilometres away. About 5 minutes by vehicle. Walking at a normal pace would take roughly 1 hour 2 minutes."
+   }
+  }
+ ]
+}

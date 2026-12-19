@@ -4,27 +4,22 @@ from typing import Protocol, Any
 class TextDetector(Protocol):
     def detect(self, frame: Any) -> list[dict]: ...
 
-class OCRProcessor(Protocol):
-    def recognize(self, crop: Any) -> list[dict]: ...
-
 class ObjectDetector(Protocol):
     def detect(self, frame: Any) -> tuple[list[dict], list[dict]]: ...
-
-class DistanceEstimator(Protocol):
-    def estimate(self, label: str, box: tuple, width: int, height: int) -> int | None: ...
-
-class SpatialAnalyzer(Protocol):
-    def annotate(self, items: list[dict], width: int, height: int) -> list[dict]: ...
-
-class NavigationProvider(Protocol):
-    def route(self, destination: str, latitude: float | None, longitude: float | None) -> dict: ...
 
 class LocalTextDetector:
     def detect(self, frame):
         from .text_pipeline import detect_text
-        return detect_text(frame)
+        self.trace = {}         # read by the caller while it still holds the text lock
+        return detect_text(frame, self.trace)
 
 class LocalObjectDetector:
     def detect(self, frame):
+        from . import perception
         from .detector import detect_objects
-        return detect_objects(frame)
+        out = detect_objects(frame)
+        self.trace = perception.trace()     # read under the inference lock
+        if not any(p["status"] == "active" for p in self.trace):
+            # A provider that failed to load returns [], which looks exactly like an empty room.
+            raise RuntimeError("no object detection provider is active")
+        return out

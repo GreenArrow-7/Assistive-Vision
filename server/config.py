@@ -153,3 +153,10 @@ MAX_MISSED_FRAMES = _number("MAX_MISSED_FRAMES", 3, 1, 10, True)
 MAX_RESULT_AGE_MS = _number("MAX_RESULT_AGE_MS", 4500, 1000, 15000, True)
 LOCATION_TIMEOUT_MS = _number("LOCATION_TIMEOUT_MS", 8000, 1000, 15000, True)
 INFERENCE_THREADS = _number("INFERENCE_THREADS", 2, 1, 8, True)
+
+# API documentation is off unless asked for: a demo tunnel would make it public.
+API_DOCS = os.getenv("API_DOCS", "false").lower() == "true"
+# Only these peers may say who the client is (CF-Connecting-IP / X-Forwarded-For).
+TRUSTED_PROXIES = os.getenv("TRUSTED_PROXIES", "127.0.0.0/8,::1/128")
+# Geocoder and router are free shared services with their own usage policies.
+NAVIGATION_PER_MINUTE = _number("NAVIGATION_PER_MINUTE", 30, 1, 600, True)

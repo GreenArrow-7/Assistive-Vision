@@ -1,0 +1,9 @@
+# Demo mode only (DEMO_MODE=true, run_demo.cmd): the server replays recorded
+# detections, so the model libraries (torch, ultralytics, easyocr) are not needed.
+# Same pins as requirements.txt. Live mode needs requirements.txt.
+fastapi==0.139.0
+uvicorn[standard]==0.51.0
+python-multipart==0.0.32
+opencv-python-headless==5.0.0.93
+numpy==2.4.4
+pillow==12.2.0

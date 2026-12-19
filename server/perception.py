@@ -18,6 +18,7 @@ Downstream code (priority, spatial, main) consumes the same dict shape it always
 did -- label/raw/box/conf/kind -- with the normalised fields added alongside, so
 nothing else had to change when this layer went in.
 """
+import logging
 import os
 import time
 
@@ -135,6 +136,7 @@ class Provider:
         self.schema = None
         self.error = None
         self.last_ms = None
+        self.last_count = None
 
     def load(self):
         if self.model is None and self.error is None:
@@ -146,6 +148,7 @@ class Provider:
                 self.model = model
             except Exception as e:                          # a bad provider must not kill the rest
                 self.error = str(e)
+                logging.getLogger("assistive_vision").warning("provider_load_failed id=%s: %s", self.id, e)
         return self.model
 
     def predict(self, frame_bgr):
@@ -181,6 +184,7 @@ class Provider:
                 "kind": "object",
                 "hazard": (label in AV_HAZARDS) if av else (label in config.HAZARD_CLASSES),
             })
+        self.last_count = len(out)
         return out
 
 
@@ -207,8 +211,23 @@ def reset():
 
 def status():
     return [{"id": p.id, "model": os.path.basename(p.path), "schema": p.schema,
-             "every_n": p.every_n, "last_ms": p.last_ms, "error": p.error}
+             "every_n": p.every_n, "last_ms": p.last_ms,
+             # /health is public and a loader's message carries file paths: only the log gets it.
+             "error": "Model could not be loaded." if p.error else None}
             for p in providers()]
+
+
+def trace():
+    """What each configured detector did last, including one whose weights file is absent."""
+    built = {p.id: p for p in providers()}
+    out = []
+    for spec in config.PERCEPTION_PROVIDERS:
+        p = built.get(spec["id"])
+        state = "missing" if p is None else "failed" if p.error or p.model is None else "active"
+        out.append({"id": spec["id"], "status": state,
+                    "ms": p.last_ms if state == "active" else None,
+                    "count": p.last_count if state == "active" else None})
+    return out
 
 
 def observe(frame_bgr):

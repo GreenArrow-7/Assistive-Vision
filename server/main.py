@@ -6,23 +6,26 @@ GET  /api/config            public client options
 POST /api/detect/objects    multipart frame -> objects and hazards (one request per lane)
 POST /api/detect/text       multipart frame, optional keyword -> oriented text and search match
 POST /api/analyze/frame     both lanes in one request (also /analyze, /api/search, /api/environment)
+POST /api/interpret         free text -> the concept meant and where to look for it (camera, place, either)
 POST /api/navigation        destination, optional position -> real distance and time, or the reason there is none
 POST /api/uber/estimate     fare only from Uber's API when a server token is configured
 GET  /api/demo/scenes       recorded scenes, only when DEMO_MODE=true
 
 Run:  run.cmd, run_demo.cmd  (or)  uvicorn server.main:app --host 0.0.0.0 --port 8000
 """
+import ipaddress
 import threading
 import time
 import traceback
 import uuid
 import logging
 from typing import Literal
-from .navigation import NavigationRequest, RouteProvider, maps_url
+from .navigation import NavigationRequest, RouteProvider, maps_url, provider as route_provider
 from .uber import UberEstimateRequest, estimate as uber_estimate
 from .interfaces import LocalTextDetector, LocalObjectDetector
 from .upload_limit import UploadLimit
 from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 
 import cv2
@@ -30,8 +33,9 @@ import numpy as np
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from . import (classes_av, config, demo, detector, perception, priority, spatial, symbols,
+from . import (classes_av, config, demo, detector, perception, priority, semantics, spatial, symbols,
                text_pipeline)
+from pydantic import BaseModel, Field
 
 VERSION = "1.9"
 logger = logging.getLogger("assistive_vision")
@@ -79,12 +83,18 @@ RATE_LIMIT = max(180, 2 * (60_000 // config.FRAME_INTERVAL + 60_000 // config.OC
 RATE_WINDOW_S = 60
 MAX_TRACKED_IPS = 2000
 
+TRUSTED_PROXIES = [ipaddress.ip_network(n.strip()) for n in config.TRUSTED_PROXIES.split(",") if n.strip()]
+
 _rate: dict = {}
 _rate_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------- warmup
 def _warmup():
+    try:
+        semantics.warmup()      # optional: search still works by name and spelling without it
+    except Exception:
+        logger.exception("semantic_model_unavailable")
     if demo.ENABLED:
         # Nothing to load: recorded detections are replayed (server/demo.py).
         try:
@@ -124,7 +134,9 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Nexora Assistive Vision API", version=VERSION, lifespan=lifespan)
+app = FastAPI(title="Nexora Assistive Vision API", version=VERSION, lifespan=lifespan,
+              docs_url="/docs" if config.API_DOCS else None, redoc_url=None,
+              openapi_url="/openapi.json" if config.API_DOCS else None)
 app.add_middleware(UploadLimit, max_bytes=MAX_UPLOAD_BYTES)
 
 
@@ -145,13 +157,44 @@ async def limit_body(request: Request, call_next):
     return await call_next(request)
 
 
-def _rate_limited(ip: str) -> bool:
+def _address(value):
+    try:
+        return ipaddress.ip_address((value or "").strip())
+    except ValueError:
+        return None
+
+
+def _trusted(address) -> bool:
+    return any(address in network for network in TRUSTED_PROXIES)
+
+
+def _client_key(request: Request) -> str:
+    """Who is calling. A forwarding header counts only when a trusted proxy delivered it.
+
+    The first X-Forwarded-For entry is whatever the caller typed. Cloudflare sets
+    CF-Connecting-IP itself; otherwise the right-most untrusted hop is the caller.
+    """
+    peer = request.client.host if request.client else ""
+    address = _address(peer)
+    if address is None:
+        return peer or "unknown"
+    if _trusted(address):
+        hops = [_address(x) for value in request.headers.getlist("x-forwarded-for") for x in value.split(",")]
+        edge = _address(request.headers.get("cf-connecting-ip"))
+        address = edge or next((h for h in reversed(hops) if h is not None and not _trusted(h)), address)
+    if address.version == 6 and not address.is_loopback:
+        # One IPv6 subscriber holds a whole /64, so that is the unit to count.
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return str(address)
+
+
+def _rate_limited(ip: str, limit=None) -> bool:
     """Sliding-window count of recent hits from one IP."""
     now = time.time()
     with _rate_lock:
         hits = [t for t in _rate.get(ip, ()) if now - t < RATE_WINDOW_S]
         _rate[ip] = hits
-        if len(hits) >= RATE_LIMIT:
+        if len(hits) >= (RATE_LIMIT if limit is None else limit):
             return True
         hits.append(now)
         # IPs are attacker-supplied keys, so the table needs its own bound
@@ -159,6 +202,8 @@ def _rate_limited(ip: str) -> bool:
             for k in [k for k, v in list(_rate.items())
                       if not v or now - v[-1] >= RATE_WINDOW_S]:
                 _rate.pop(k, None)
+            while len(_rate) > MAX_TRACKED_IPS:     # all recent: drop the longest-known
+                _rate.pop(next(iter(_rate)))
         return False
 
 
@@ -172,19 +217,35 @@ async def rate_limit(request: Request, call_next):
     served by this same app (`API = location.origin`), so it is same-origin and
     never needed them — they only let third-party sites spend our CPU.
     """
-    if request.url.path in {"/analyze", "/api/analyze/frame", "/api/search", "/api/environment", "/api/detect/text", "/api/detect/objects", "/api/navigation", "/api/uber/estimate"}:
-        # ponytail: X-Forwarded-For is spoofable when not behind a proxy. This
-        # deploys behind HF Spaces / cloudflared, which both set it; keying on
-        # request.client.host there would bucket every user into one counter.
-        # Move to a proxy/edge-level limit if the hosting changes.
-        fwd = request.headers.get("x-forwarded-for", "")
-        ip = fwd.split(",")[0].strip() or (
-            request.client.host if request.client else "unknown")
-        if _rate_limited(ip):
+    if request.url.path in {"/analyze", "/api/analyze/frame", "/api/search", "/api/environment", "/api/detect/text", "/api/detect/objects", "/api/navigation", "/api/uber/estimate", "/api/interpret"}:
+        ip = _client_key(request)
+        if _rate_limited(ip) or (request.url.path == "/api/navigation"
+                                 and _rate_limited("navigation:" + ip, config.NAVIGATION_PER_MINUTE)):
             return JSONResponse(
                 {"error": "Too many requests. Slow down."},
                 status_code=429, headers={"Retry-After": str(RATE_WINDOW_S)})
     return await call_next(request)
+
+
+_PAGE_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: blob:; media-src 'self' blob: mediastream:; object-src 'none'; "
+                "base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://huggingface.co")
+
+
+@app.middleware("http")
+async def response_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if path.startswith("/api/") or path == "/analyze":
+        response.headers.setdefault("Cache-Control", "no-store")        # results describe a camera view or a place
+    elif path == "/" or path.endswith((".js", ".css")):
+        response.headers.setdefault("Cache-Control", "no-cache")        # page and scripts must not be mixed versions
+    if path == "/":
+        response.headers.setdefault("Content-Security-Policy", _PAGE_POLICY)
+        response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self)")
+    return response
 
 
 @app.exception_handler(Exception)
@@ -213,14 +274,39 @@ def index():
 
 @app.get("/{script_name}.js")
 def script_file(script_name: str):
-    if script_name not in {"workflow", "speech", "realtime", "app"}:
+    if script_name not in {"workflow", "speech", "realtime", "app", "haptics", "guidance", "assist", "overlay", "diagnostics", "avatar"}:
         return Response(status_code=404)
     return FileResponse(WEB.parent / (script_name + ".js"), media_type="application/javascript")
+
+
+# The theme and the optional avatar art. A missing avatar file answers 204, like the favicon: the page
+# falls back to its CSS orb, and the browser console stays free of a 404 for something that is optional.
+_ASSETS = {"theme.css": "text/css", "nexora-avatar.webp": "image/webp", "nexora-avatar-idle.webm": "video/webm"}
+
+
+def _asset(name: str):
+    path = WEB.parent / name
+    if path.is_file():
+        return FileResponse(path, media_type=_ASSETS[name])
+    # Not cacheable: a CDN in front (Cloudflare caches images by extension) would otherwise keep answering
+    # "no avatar" for hours after the file is added.
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
+for _name in _ASSETS:
+    app.get("/" + _name)(partial(_asset, _name))   # partial, not a default argument: FastAPI would expose that as a query parameter
 
 
 @app.get("/favicon.ico")
 def favicon():
     return Response(status_code=204)
+
+
+def _public_semantics():
+    body = semantics.status()
+    if body.get("embeddings_error"):
+        body["embeddings_error"] = "Embedding model unavailable."   # the cause, with its paths, is for the log
+    return body
 
 
 @app.get("/api/health")
@@ -260,6 +346,8 @@ def health():
         # Several detectors now contribute; one model name no longer describes
         # what the system can see, so the whole roster is reported.
         "providers": perception.status(),
+        # Whether meaning-based matching is loaded, or only the name and spelling paths.
+        "semantics": _public_semantics(),
         "components": _state.get("components", {}),
     }
     # 503 on a failed warmup. A 200 here told the orchestrator the container was
@@ -427,6 +515,7 @@ def analyze(request: Request, frame: UploadFile = File(...), keyword: str = Form
     run_ocr = component != "objects" and (not live_idle or _ocr_due(session + ":ocr"))
     component_errors, objects, hazards, texts = [], [], [], []
     timings = {}
+    pipeline = {} if demo.ENABLED else {"imgsz": config.IMAGE_SIZE, "device": config.DEVICE}
     # Independent models have independent locks. Split live requests shed load
     # immediately: no waiting queue of old frames, and OCR cannot lock objects.
     for name, enabled, lock, provider in (
@@ -438,8 +527,14 @@ def analyze(request: Request, frame: UploadFile = File(...), keyword: str = Form
                                 status_code=503, headers={"Retry-After": "2"})
         started = time.perf_counter()
         try:
+            provider.trace = None
             if name == "objects": objects, hazards = provider.detect(img)
             else: texts = provider.detect(img)
+            ran = provider.trace
+            if ran:
+                pipeline["detectors" if name == "objects" else "text"] = (
+                    ran if name == "objects" else
+                    {k: round(v, 1) if isinstance(v, float) else v for k, v in ran.items()})
         except Exception:
             logger.exception("inference_failed component=%s", name)
             component_errors.append("Object detection unavailable; obstacle warnings may be missing."
@@ -450,8 +545,10 @@ def analyze(request: Request, frame: UploadFile = File(...), keyword: str = Form
 
     pitch = max(-10.0, min(70.0, pitch))
     vf = vfov if 25.0 <= vfov <= 90.0 else None
+    annotated = time.perf_counter()
     for group in (objects, hazards, texts):
         spatial.annotate(group, w, h, pitch, vf)
+    pipeline["spatial_ms"] = round((time.perf_counter() - annotated) * 1000, 2)
 
     # hazards only interrupt when close — distant ones demote to objects
     close_hz = [x for x in hazards if x["proximity"] != "at a distance" or x.get("raw") in {"stairs_up", "stairs_down"}]
@@ -493,12 +590,17 @@ def analyze(request: Request, frame: UploadFile = File(...), keyword: str = Form
         "blur": False,
         "frame_quality": quality,
         "timings_ms": timings,
+        # What ran for this frame, for the technical view: no paths, no request data.
+        "pipeline": pipeline,
         "object_active": run_objects and not any("Object" in e for e in component_errors),
         "component_errors": component_errors,
         "ocr_active": run_ocr and not any("Text" in e for e in component_errors),
         "priority": speech_priority,
         "keyword": kw,
         "match": _pub([match])[0] if match else None,
+        # exact | alternative | related: a related find is never announced as the thing asked for.
+        "match_type": match.get("match_type", "exact") if match else None,
+        "match_label": match.get("matched_as") if match else None,
         "hazards": _pub(close_hz),
         "objects": _pub(objects),
         "texts": _pub(texts),
@@ -540,6 +642,16 @@ def client_config():
             "detection_ttl_ms": config.DETECTION_TTL_MS, "max_missed_frames": config.MAX_MISSED_FRAMES,
             "max_result_age_ms": config.MAX_RESULT_AGE_MS, "location_timeout_ms": config.LOCATION_TIMEOUT_MS}
 
+class InterpretRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+
+
+@app.post("/api/interpret")
+def interpret(request: InterpretRequest):
+    """What the words mean and which search answers them. No frame, no location."""
+    return semantics.interpret(request.text)
+
+
 @app.post("/api/navigation")
 def navigate(request: NavigationRequest):
     """Resolve the destination and, with a current location, real route metrics.
@@ -547,7 +659,8 @@ def navigate(request: NavigationRequest):
     Sync on purpose: the geocoder and router are blocking HTTP calls with
     timeouts; FastAPI runs this in a worker thread so /health stays responsive.
     """
-    out = RouteProvider().route(request.destination, request.latitude, request.longitude)
+    out = route_provider().route(request.destination, request.latitude, request.longitude,
+                                 request.dest_latitude, request.dest_longitude)
     out["demo"] = False
     if demo.ENABLED and not out["resolved"]:
         # Live geocoding or routing failed during a demo: fall back to a route

@@ -11,6 +11,7 @@ Output items: {label, box=(x1,y1,x2,y2), conf, angle, kind='text'}
 import math
 import os
 import re
+import time
 
 import cv2
 import numpy as np
@@ -169,8 +170,13 @@ def merge_text_lines(items):
     return merged
 
 
-def detect_text(frame_bgr):
-    """Return list of recognized text items with oriented-box metadata."""
+def detect_text(frame_bgr, trace=None):
+    """Return list of recognized text items with oriented-box metadata.
+
+    trace: an optional dict that receives what ran and how long it took, including
+    regions that were detected but not read. It never changes the result.
+    """
+    trace = {} if trace is None else trace
     frame_bgr = prepare_text_frame(frame_bgr)
     try:
         obb = _get_obb()
@@ -182,17 +188,27 @@ def detect_text(frame_bgr):
 
     if obb is not None:
         # --- Path A: fine-tuned YOLO-OBB proposals -> deskew -> OCR ---
+        started = time.perf_counter()
         res = obb.predict(frame_bgr, conf=config.TEXT_CONF, imgsz=config.IMAGE_SIZE, device=config.DEVICE, verbose=False)[0]
+        trace.update(engine="yolov8n-obb", detect_ms=(time.perf_counter() - started) * 1000,
+                     straighten_ms=0.0, ocr_ms=0.0, regions=[])
         if res.obb is not None:
             for poly, conf in zip(res.obb.xyxyxyxy.cpu().numpy(),
                                   res.obb.conf.cpu().numpy()):
                 # Order once here: the reported angle and the crop must agree.
                 quad = _order_quad(poly).tolist()
+                started = time.perf_counter()
                 roi = _deskew(frame_bgr, quad)
+                straightened = time.perf_counter()
                 # Region is already detected and rectified; do not run CRAFT again.
                 out = reader.recognize(roi, detail=1, paragraph=False)
+                trace["straighten_ms"] += (straightened - started) * 1000
+                trace["ocr_ms"] += (time.perf_counter() - straightened) * 1000
                 text = " ".join(t for _, t, c in out if c >= config.TEXT_CONF).strip()
-                if useful_text(text):
+                useful = useful_text(text)
+                trace["regions"].append({"quad": [[float(x), float(y)] for x, y in quad],
+                                         "detector_conf": float(conf), "read": useful})
+                if useful:
                     items.append({
                         "label": text,
                         "box": _quad_to_aabb(quad),
@@ -205,6 +221,7 @@ def detect_text(frame_bgr):
         return merge_text_lines(items)
 
     # --- Path B: EasyOCR end-to-end (CRAFT detector handles rotation) ---
+    trace.update(engine="craft")        # detector and recogniser run as one call: no separate timings
     results = reader.readtext(frame_bgr, detail=1, paragraph=False)
     retries = 0
     for quad, text, conf in results[:64]:

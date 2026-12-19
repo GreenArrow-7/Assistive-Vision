@@ -46,8 +46,14 @@ def estimate_steps(label: str, box, frame_w: int, frame_h: int,
     touches_top = y1 <= m
     touches_bottom = y2 >= frame_h - m
     h_px = max(1, y2 - y1)
-    v = vfov if (vfov and 25.0 <= vfov <= 90.0) else config.CAMERA_VFOV_DEG
-    f_px = (frame_h / 2.0) / math.tan(math.radians(v / 2.0))
+    if vfov and 25.0 <= vfov <= 90.0:
+        # A calibrated value is solved against the frame height (chair calibration).
+        f_px = (frame_h / 2.0) / math.tan(math.radians(vfov / 2.0))
+    else:
+        # The default describes the sensor's SHORT axis. On an upright phone that
+        # is the frame width; applying it to the height made objects read about
+        # 40% too far on portrait frames, which also delayed the close-hazard alert.
+        f_px = (min(frame_w, frame_h) / 2.0) / math.tan(math.radians(config.CAMERA_VFOV_DEG / 2.0))
     c_y = frame_h / 2.0
 
     estimates = []

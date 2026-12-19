@@ -85,3 +85,61 @@ test('transient recognition teardown race retries without losing listening inten
   f.rec.result('help');assert.deepEqual(f.commands,['help']);assert.equal(attempts,3);
   f.manager.stop();f.clock.tick(5000);assert.equal(attempts,3);
 });
+
+test('network recognition error is announced once per outage, not on every retry',()=>{
+  const f=fixture();f.manager.listen();
+  for(let i=0;i<4;i++){f.rec.onstart();f.rec.onerror({error:'network'});f.rec.onend();f.clock.tick(3000);}
+  assert.equal(f.errors.length,1);assert.equal(f.rec.starts,5);
+  f.rec.onstart();f.rec.result('help');f.rec.onerror({error:'network'});
+  assert.equal(f.errors.length,2);
+});
+
+test('a command response waits behind an active critical warning instead of cutting it',()=>{
+  const f=fixture();f.manager.enqueue({text:'Warning stairs',priority:0});
+  let done=null;f.manager.say('Route found',{onDone:ok=>done=ok});
+  assert.equal(f.spoken.length,1);assert.equal(f.manager.active.text,'Warning stairs');
+  f.manager.say('Newer response');assert.equal(done,false); // the queued response is replaced, with its callback
+  f.clock.tick(60000);f.manager.prune();f.end();assert.equal(f.spoken.at(-1).text,'Newer response');
+  f.manager.say('Stop');assert.equal(f.spoken.at(-1).text,'Stop'); // ordinary speech is still replaced at once
+});
+
+test('a started announcement finishes when its detection flickers; an unstarted one is dropped',()=>{
+  const f=fixture();let valid=true;
+  f.manager.enqueue({text:'Chair ahead',priority:3,valid:()=>valid});
+  valid=false;f.manager.prune();assert.equal(f.manager.active.text,'Chair ahead');
+  const g=fixture();g.manager.listen();g.rec.onstart();
+  g.manager.enqueue({text:'Chair ahead',priority:3,valid:()=>valid});g.manager.prune();
+  assert.equal(g.manager.active,null);assert.equal(g.spoken.length,0);
+});
+
+// ---- voice choice: a female-sounding voice by preference, never a name that must exist ----
+const {pickVoice,FEMALE_VOICE_HINTS}=require('../web/speech.js');
+const V=(name,lang='en-US',localService=true)=>({name,lang,localService});
+test('voice: the best known female voice wins, in the stated order',()=>{
+  const edge=[V('Microsoft Guy Online (Natural) - English (United States)'),V('Microsoft Jenny Online (Natural) - English (United States)'),V('Microsoft Aria Online (Natural) - English (United States)')];
+  assert.match(pickVoice(edge,'en-IN').name,/Aria/);
+  const chrome=[V('Google UK English Male','en-GB'),V('Google US English'),V('Google UK English Female','en-GB'),V('Google हिन्दी','hi-IN')];
+  assert.equal(pickVoice(chrome,'en-IN').name,'Google UK English Female');
+  const apple=[V('Daniel','en-GB'),V('Victoria'),V('Samantha'),V('Alex')];
+  assert.equal(pickVoice(apple,'en-IN').name,'Samantha');
+  const windows=[V('Microsoft David - English (United States)'),V('Microsoft Zira - English (United States)'),V('Microsoft Heera - English (India)','en-IN')];
+  assert.match(pickVoice(windows,'en-IN').name,/Zira/);
+});
+test('voice: a name is only a hint; without a match the language rule and then the browser default apply',()=>{
+  const android=[V('English India','en-IN',false),V('English India','en-IN',true),V('English United States','en-US')];
+  assert.equal(pickVoice(android,'en-IN'),android[1]);                 // the app's language, on the device
+  assert.equal(pickVoice([V('Deutsch','de-DE'),V('Google français','fr-FR')],'en-IN'),null);   // nothing usable: the browser decides
+  assert.equal(pickVoice([],'en-IN'),null);assert.equal(pickVoice(undefined,'en-IN'),null);
+  assert.equal(pickVoice([V('Anna','de-DE'),V('Samantha','en-US')],'en-IN').name,'Samantha'); // never a voice of another language
+  assert.ok(FEMALE_VOICE_HINTS.includes('Aria')&&FEMALE_VOICE_HINTS.includes('Samantha')&&FEMALE_VOICE_HINTS.includes('Female'));
+});
+test('voice: a remembered voice is kept while it exists, and replaced when it is gone',()=>{
+  const voices=[V('Microsoft Aria Online (Natural) - English (United States)'),V('Microsoft Zira - English (United States)')];
+  assert.match(pickVoice(voices,'en-IN',FEMALE_VOICE_HINTS,'Microsoft Zira - English (United States)').name,/Zira/);
+  assert.match(pickVoice(voices,'en-IN',FEMALE_VOICE_HINTS,'A voice that was uninstalled').name,/Aria/);
+});
+test('voice: within one name, the app accent and then the natural variant are preferred',()=>{
+  const two=[V('Microsoft Sonia - English (United Kingdom)','en-GB'),V('Microsoft Sonia Online (Natural) - English (United Kingdom)','en-GB')];
+  assert.match(pickVoice(two,'en-IN').name,/Natural/);
+  assert.equal(pickVoice([V('Karen','en-AU'),V('Karen','en-IN')],'en-IN').lang,'en-IN');
+});
