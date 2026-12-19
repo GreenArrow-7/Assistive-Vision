@@ -111,7 +111,11 @@ with poor recall is not an improved app.
 
 ## Next unblocked work, in order
 
-1. **Improve perception.** Recall 0.297 gates everything. Start with the indoor
+1. **Improve perception.** Recall 0.297 gates everything. The AV-8 training
+   package is ready and unrun: `training/colab/train_assistive_av8.ipynb`,
+   `datasets/av7_split.zip`, `training/colab/av7_split_manifest.json`. AV-8 is
+   an EXPERIMENT until the Colab run reports numbers and a CANDIDATE only after
+   the local fusion gate; AV-7 remains the baseline either way. Start with the indoor
    part of `assistive_test_v1`, which can be carved from recordings already on
    disk, then outdoor capture, then a larger backbone — the export numbers show
    latency headroom at `yolov8n`'s 3M parameters.
