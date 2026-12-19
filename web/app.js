@@ -36,7 +36,11 @@ const speech=new AssistiveSpeech.SpeechManager({
   synthesis:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance,
   onCommand:handleCommand,
   // The voice that was picked is remembered, so it stays the same voice from visit to visit.
-  voiceName:prefs.voice||'',onVoice:name=>{prefs.voice=name;savePrefs();},
+  voiceName:prefs.voicePick||prefs.voice||'',
+  // prefs.voicePick is the user's own choice and is never overwritten; prefs.voice only
+  // remembers what the automatic rule picked, so the voice stays the same between visits.
+  onVoice:name=>{if(!prefs.voicePick){prefs.voice=name;savePrefs();}},
+  onVoices:()=>fillVoices(),
   onState:value=>{state.audio=value;updateStatus();},
   onText:text=>{state.lastSpeech=text;state.ambient=/^(track|notice)-/.test(speech.active?.key||'');show(text,false);},
   onEvent:(item,outcome)=>trace.output(item,outcome),
@@ -743,7 +747,7 @@ function syncSettings(){
   $('rateValue').textContent='Speech speed: '+Math.round((speech.rate||1)*100)+' percent';
 }
 function openSettings(spoken){
-  const dialog=$('settings');syncSettings();
+  const dialog=$('settings');syncSettings();fillVoices();
   if(dialog.showModal){if(!dialog.open)dialog.showModal();}else dialog.setAttribute('open','');
   if(spoken)say(`Settings. Vibration is ${haptics.enabled?'on':'off'}. Sound is ${state.muted?'off':'on'}. Say vibration on or off, speak faster, speak slower, hazards only, or mute.`);
 }
@@ -841,6 +845,28 @@ $('closeBtn').onclick=()=>selectMode('STOPPED','',true);$('calibChip').onclick=c
 $('muteBtn').onclick=()=>setMuted(!state.muted);
 $('findBtn').onclick=()=>selectMode('SEARCH');$('helpBtn').onclick=()=>handleCommand('help');
 $('settingsBtn').onclick=()=>openSettings(false);$('settingsClose').onclick=closeSettings;
+// A browser never says whether a voice is male or female, and most Android phones
+// list unnamed generic voices, so the automatic rule cannot always find a female one.
+// This is the part that always can: the user hears the choices and picks.
+function fillVoices(){
+  const select=$('voiceSelect');if(!select?.replaceChildren)return;
+  const voices=speech.voices(),chosen=prefs.voicePick||'';
+  const option=(value,text,selected)=>{
+    const el=document.createElement('option');el.value=value;el.textContent=text;
+    if(selected)el.selected=true;return el;
+  };
+  select.replaceChildren(
+    option('','Automatic'+(speech.voiceName?' ('+speech.voiceName+')':''),!chosen),
+    ...voices.map(v=>option(v.name,v.name+(v.lang?' — '+v.lang:''),v.name===chosen)));
+  if(!voices.length)select.replaceChildren(option('','No voices reported by this browser',true));
+}
+function setVoice(name){
+  if(name)prefs.voicePick=name;else delete prefs.voicePick;
+  savePrefs();speech.voiceName=name||prefs.voice||'';fillVoices();
+}
+$('voiceSelect').onchange=()=>{setVoice($('voiceSelect').value);sampleVoice();};
+$('voiceTry').onclick=()=>sampleVoice();
+function sampleVoice(){answer("This is Nexora's voice.",{key:'voice-sample'});}
 $('hapticBtn').onclick=()=>setHaptics(!haptics.enabled);
 // Unset follows the system's contrast preference; a choice made here is remembered.
 function applyContrast(){

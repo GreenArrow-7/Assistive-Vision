@@ -21,8 +21,8 @@
     constructor({Recognition, synthesis, Utterance, onCommand=()=>{}, onState=()=>{},
       onError=()=>{}, onText=()=>{}, onEvent=()=>{}, now=()=>Date.now(), setTimer=setTimeout,
       clearTimer=clearTimeout, cooldown=650, language='en-IN', rate=1.05,
-      voiceHints=FEMALE_VOICE_HINTS, voiceName='', onVoice=()=>{}}={}) {
-      Object.assign(this,{synthesis,Utterance,onCommand,onState,onError,onText,onEvent,now,setTimer,clearTimer,cooldown,language,rate,voiceHints,voiceName,onVoice});
+      voiceHints=FEMALE_VOICE_HINTS, voiceName='', onVoice=()=>{}, onVoices=()=>{}}={}) {
+      Object.assign(this,{synthesis,Utterance,onCommand,onState,onError,onText,onEvent,now,setTimer,clearTimer,cooldown,language,rate,voiceHints,voiceName,onVoice,onVoices});
       // Browser timer functions reject an arbitrary class instance as their receiver.
       this.setTimer=(fn,ms)=>setTimer(fn,ms);this.clearTimer=id=>clearTimer(id);
       this.enabled=false; this.phase='off'; this.active=null; this.queue=[];
@@ -30,6 +30,11 @@
       this.restartTimer=null; this.stopTimer=null; this.speechTimer=null; this.serial=0;
       this.run=0; this.heard=''; this.heardAt=-Infinity;
       this.rec=Recognition?new Recognition():null;
+      // Browsers fill the voice list asynchronously and fire this when they do.
+      // Without it the first sentence is spoken before any voice is known, and
+      // the device default (often male) is used for it.
+      if(this.synthesis&&'onvoiceschanged' in this.synthesis)
+        this.synthesis.onvoiceschanged=()=>{this.onVoices(this.voices());};
       if(this.rec){
         this.rec.continuous=true; this.rec.interimResults=false;
         this.rec.onstart=()=>{
@@ -183,6 +188,10 @@
       item.id=++this.serial;this.active=item;
       this._stopRecognition();this._state();
       if(this.recState==='stopped'||this.recState==='faulted'||!this.rec)this._begin(item);
+    }
+    voices(){
+      const base=String(this.language||'en').split('-')[0].toLowerCase();
+      return (this.synthesis?.getVoices?.()||[]).filter(v=>String(v.lang||'').toLowerCase().startsWith(base));
     }
     _begin(item){
       if(this.active!==item||item.started)return;

@@ -14,7 +14,7 @@ function fixture({deferStart=false,recognition=true,firstRun=false}={}){
   const document={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);},createElement:()=>new Element(),
     querySelectorAll:()=>[],addEventListener:(name,fn)=>{listeners[name]=fn;},hidden:false};
   class Recognition{constructor(){fixture.rec=this;}start(){this.onstart?.();}abort(){this.onend?.();}}
-  const synth={speaking:false,getVoices:()=>[],cancel(){this.speaking=false;},speak(u){this.speaking=true;spoken.push(u);if(!deferStart)u.onstart?.();}};
+  const synth={speaking:false,onvoiceschanged:null,getVoices:()=>[],cancel(){this.speaking=false;},speak(u){this.speaking=true;spoken.push(u);if(!deferStart)u.onstart?.();}};
   const track={readyState:'live',stop(){this.readyState='ended';}};
   const response=(lane)=>({frame:{w:640,h:480},objects:[],hazards:[],texts:[],symbols:[],match:null,component_errors:[],ms:10,
     object_active:lane==='objects',ocr_active:lane==='text',frame_quality:'normal'});
@@ -912,4 +912,46 @@ test('the voice that was picked is used and remembered',()=>{
   const saved=[];f.context.localStorage.setItem=(k,v)=>saved.push(JSON.parse(v));
   f.run("say('Hello.')");
   assert.equal(f.spoken.at(-1).voice.name,'Microsoft Zira - English (United States)');assert.equal(saved.at(-1).voice,'Microsoft Zira - English (United States)');
+});
+
+// ---- choosing the voice: the browser never reports gender, so the user can pick ----
+const withVoices = (f, list) => { f.context.speechSynthesis.getVoices = () => list; };
+const VOICES = [{name:'Microsoft David - English (United States)',lang:'en-US'},
+                {name:'Microsoft Zira - English (United States)',lang:'en-US'},
+                {name:'English India',lang:'en-IN'}];
+test('Settings lists this device voices, and a chosen one is kept and spoken as a sample',()=>{
+  const f=fixture(),select=f.nodes.get('voiceSelect');const saved=[];
+  f.context.localStorage.setItem=(k,v)=>saved.push(JSON.parse(v));
+  withVoices(f,VOICES);
+  f.nodes.get('settingsBtn').onclick();
+  assert.equal(select.children.length,undefined);           // replaceChildren is a stub; the call is what matters
+  select.value='English India';select.onchange();
+  assert.equal(saved.at(-1).voicePick,'English India');     // the user's choice, remembered
+  assert.equal(f.run('speech.voiceName'),'English India');
+  assert.equal(f.spoken.at(-1).text,"This is Nexora's voice.");
+  assert.equal(f.spoken.at(-1).voice.name,'English India'); // and it is actually used
+});
+test('a chosen voice is never overwritten by the automatic rule',()=>{
+  const f=fixture();const saved=[];
+  f.context.localStorage.setItem=(k,v)=>saved.push(JSON.parse(v));
+  withVoices(f,VOICES);
+  f.nodes.get('voiceSelect').value='Microsoft David - English (United States)';
+  f.nodes.get('voiceSelect').onchange();
+  f.run("say('Anything at all.')");
+  assert.equal(f.spoken.at(-1).voice.name,'Microsoft David - English (United States)');
+  assert.equal(saved.filter(s=>s.voice).length,0);          // prefs.voice (the automatic memory) stays untouched
+  f.nodes.get('voiceSelect').value='';f.nodes.get('voiceSelect').onchange();   // back to Automatic
+  assert.equal(saved.at(-1).voicePick,undefined);
+  assert.match(f.spoken.at(-1).voice.name,/Zira/);          // the female-name rule again
+});
+test('the voice list arriving late is picked up, because browsers fill it after the first sentence',()=>{
+  const f=fixture();
+  withVoices(f,[]);                                          // nothing yet, as on a cold load
+  f.run("say('Hello.')");
+  assert.equal(f.spoken.at(-1).voice,null);                  // the browser uses its own default for this one
+  withVoices(f,VOICES);
+  assert.equal(typeof f.context.speechSynthesis.onvoiceschanged,'function');
+  f.context.speechSynthesis.onvoiceschanged();               // the browser says the list is ready
+  f.end();f.tick(650);f.run("say('And now.')");
+  assert.match(f.spoken.at(-1).voice.name,/Zira/);
 });

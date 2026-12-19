@@ -120,15 +120,27 @@ saver; it pauses when the page is hidden. Until then the motion is CSS only.
 
 ### Voice
 
-Nexora prefers a female-sounding voice. A browser lists voices by name and
-language and never says how one sounds, so `pickVoice()` in `web/speech.js`
-matches name fragments of voices known to be female (`FEMALE_VOICE_HINTS`: Aria,
-Jenny, Google UK English Female, Google US English, Samantha, Victoria, Zira, ...),
-best first, among voices of the app's language. With no match it keeps the
-language rule, then the browser's default voice. The voice that was picked is
-remembered in the `nx_prefs` preference. On a device whose voices carry no such
-name (most Android phones list "English India" and nothing else) the app cannot
-tell or choose the gender; the system's default voice is used.
+Nexora speaks with the browser's own speech, and prefers a female-sounding
+voice. A browser lists voices by name and language and never says how one
+sounds, so there are two mechanisms, in this order:
+
+1. **The user's choice.** Settings > Nexora's voice lists every voice this
+   device offers for the app's language, with a Hear this voice button. A choice
+   is kept in `prefs.voicePick` and is never overridden. This is the only thing
+   that works on a phone whose voices carry no gender in their names, which is
+   most Android phones ("English India" and nothing else).
+2. **The automatic rule.** `pickVoice()` in `web/speech.js` matches name
+   fragments of voices known to be female (`FEMALE_VOICE_HINTS`: Aria, Jenny,
+   Google UK English Female, Samantha, Victoria, Zira, ...), best first, among
+   voices of the app's language. With no match it keeps the language rule, then
+   the browser's default. What it picked is remembered in `prefs.voice` so the
+   voice stays the same between visits.
+
+Browsers fill the voice list after the page loads, so the very first sentence
+can be spoken before any voice is known, in the device default. `speech.js`
+listens for `voiceschanged` and refreshes from then on.
+
+No speech audio is sent anywhere: synthesis happens on the device.
 
 ## Architecture and system flow
 ```text

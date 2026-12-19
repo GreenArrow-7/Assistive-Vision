@@ -253,6 +253,9 @@
   #settings h2{font-size:1.5rem;font-weight:700;color:var(--nx-text);margin-bottom:.75rem}
   #settings .list{display:grid;gap:.5rem}
   #settings .btn{min-height:3.5rem}
+  #voiceLabel{font-weight:600}
+  #voiceSelect{width:100%;min-height:3.25rem;padding:.5rem .7rem;font-size:1rem;color:var(--nx-text);
+    background:var(--nx-surface);border:1px solid var(--nx-control-border);border-radius:var(--nx-radius-sm)}
   #rateValue{font-weight:700}
   #settings #stopAll{border-color:var(--nx-critical);color:var(--nx-alert-ink)}
 
@@ -503,6 +506,9 @@
     <button id="muteBtn" class="btn" aria-pressed="false">Sound: on</button>
     <button id="hazOnly" class="btn" aria-pressed="false">Hazards only</button>
     <button id="contrastBtn" class="btn" aria-pressed="false">High contrast: off</button>
+    <label id="voiceLabel" for="voiceSelect">Nexora's voice</label>
+    <select id="voiceSelect"></select>
+    <button id="voiceTry" class="btn">Hear this voice</button>
     <p id="rateValue" role="status">Speech speed: 105 percent</p>
     <div class="row">
       <button id="rateDown" class="btn">Speak slower</button>
