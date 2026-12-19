@@ -329,18 +329,25 @@ def health():
         "object_model": (demo.meta().get("object_model", "recorded") if demo.ENABLED else
                          Path(config.OBJECT_MODEL_CUSTOM if detector.active_schema() != detector.SCHEMA_COCO else config.OBJECT_MODEL).name),
         # the schema the loaded model actually speaks, not which file was found:
-        # "av6" | "coco" | null (not loaded). A model whose classes match
+        # "av7" | "coco" | null (not loaded). A model whose classes match
         # neither is refused at warmup and surfaces here as an "error".
         "object_schema": demo.meta().get("object_schema") if demo.ENABLED else detector.active_schema(),
         # Can the loaded model raise the interrupt-everything alert at all?
-        # AV_CRITICAL names stairs_down. The AV-7 weights DO carry the class now,
-        # but on 65 training boxes and 5 validation instances, so it is not in
-        # the trained schema and this branch stays unreachable (rulings R-005).
-        # A hazard system that cannot fire its top alert must say so out loud
-        # rather than leave the caller to assume it works.
-        "critical_alert": detector.active_schema() is not None,
-        "descending_stairs_alert": (detector.active_schema() == detector.SCHEMA_AV
+        # stairs_down is trained in the schema (CRITICAL_ACTIVE), but the
+        # "Warning! Stop and proceed carefully" branch is only reachable when
+        # the loaded weights actually speak that schema — a COCO fallback
+        # cannot emit the class, and /health must not claim an alert the
+        # running model cannot raise.
+        #
+        # Both flags are reported. They now agree, because priority.is_critical
+        # treats a confident stairs_down as critical whatever the schema says:
+        # the honest answer is that the alert CAN fire, not that it is off.
+        # Turning it off for real means removing stairs_down from AV_CRITICAL,
+        # which removes a warning and is a product decision, not a merge one.
+        "critical_alert": (detector.active_schema() == detector.SCHEMA_AV
                            and classes_av.CRITICAL_ACTIVE),
+        "descending_stairs_alert": (detector.active_schema() == detector.SCHEMA_AV
+                                    and "stairs_down" in classes_av.AV_CLASSES),
         "dormant_hazards": sorted(classes_av.DORMANT_HAZARDS),
         "text_obb": obb,
         # Several detectors now contribute; one model name no longer describes
@@ -560,16 +567,31 @@ def analyze(request: Request, frame: UploadFile = File(...), keyword: str = Form
         + symbols.symbols_from_texts(texts)
 
     kw = symbols.clean_query(keyword)
+    # NOTE: the keyword search below runs over `speak_obj + speak_hz`, so it
+    # searches hazards as well as objects. That is deliberate and load-bearing:
+    # searching only the object pool produced the self-contradicting "Caution.
+    # bicycle five steps on your right. bicycle not found in the current view."
+    # (field test 2026-09-08).
     speak_texts = texts
     if mode == "live" and session and run_ocr:
         speak_texts = _confirm(session + ":t", texts)
 
-    # live mode: only CONFIRMED (2 consecutive frames) objects/hazards are
-    # spoken; everything is still returned for rendering
+    # live mode: alarms need corroboration, descriptions do not. An
+    # interrupting hazard is double-checked across two consecutive frames —
+    # UNLESS it is practically at the user's feet (<= 3 steps), where waiting
+    # another 2.6 s frame to re-confirm is the wrong trade. The environment
+    # summary carries no alarm, so unconfirmed objects stay in it: frames are
+    # 2.6 s apart while walking, boxes routinely shift past CONFIRM_IOU, and
+    # filtering the summary too starved live mode into near-silence
+    # (field-tested 2026-09-08).
     if mode == "live" and session:
-        confirmed_hz = _confirm(session + ":h", close_hz)
-        speak_hz = [h for h in close_hz if h.get("critical") or h in confirmed_hz]
-        speak_obj = _confirm(session + ":o", objects)
+        confirmed = {id(h) for h in _confirm(session + ":h", close_hz)}
+        _confirm(session + ":o", objects)   # still sets confirmed flags for the UI
+        # A critical hazard keeps this branch's exemption as well: it is announced
+        # on its first frame, as the client's own memory also does.
+        speak_hz = [h for h in close_hz
+                    if id(h) in confirmed or h.get("critical") or (h.get("steps") or 99) <= 3]
+        speak_obj = objects
     else:
         speak_hz, speak_obj = close_hz, objects
 
